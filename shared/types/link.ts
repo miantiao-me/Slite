@@ -9,6 +9,7 @@ export type LinkUpdateType = 'create' | 'edit' | 'delete'
 export interface LinkSearchItem {
   slug: string
   url: string
+  domain?: string
   comment?: string
   tags?: string[]
 }
@@ -20,7 +21,7 @@ type LinkFormFields = Omit<Link, 'id' | 'createdAt' | 'updatedAt' | 'expiration'
 }
 
 export type LinkFormData = {
-  [K in keyof LinkFormFields]-?: LinkFormFields[K] extends string | undefined ? string : LinkFormFields[K]
+  [K in keyof LinkFormFields]-?: [string] extends [NonNullable<LinkFormFields[K]>] ? string : LinkFormFields[K]
 }
 
 export type { AnyFieldApi }

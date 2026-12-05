@@ -36,6 +36,7 @@ vi.mock('../../server/utils/access-log', async () => {
     blob13: 'browserType',
     blob14: 'device',
     blob15: 'deviceType',
+    blob17: 'domain',
   }
   const doublesMap = {
     double1: 'latitude',
@@ -90,6 +91,14 @@ describe('analytics query builders', () => {
 
     expect(compiled.sql).toContain('group by name order by count desc limit 25')
     expect(compiled.parameters).toEqual([])
+  })
+
+  it('supports filtering and grouping by domain via blob17', () => {
+    const query: Query & { type: 'domain' } = { type: 'domain', domain: 'go.example.com', limit: 10 }
+    const compiled = compileAnalyticsQuery(buildMetricsQuery(query, event))
+
+    expect(compiled.sql).toContain('select blob17 as name, COUNT(*) as count from access_events where blob17 in (?) group by name order by count desc limit 10')
+    expect(compiled.parameters).toEqual(['go.example.com'])
   })
 
   it('keeps events and locations limits as bound parameters', () => {

@@ -8,12 +8,19 @@ import { selectGeoRedirectUrl } from '../utils/geo-redirect'
 
 const SOCIAL_BOTS = [
   'applebot',
+  'bluesky',
   'discordbot',
+  'embedly',
   'facebot',
   'facebookexternalhit',
+  'kakaotalk-scrap',
+  'line-poker',
   'linkedinbot',
   'linkexpanding',
   'mastodon',
+  'meta-externalagent',
+  'pinterestbot',
+  'redditbot',
   'skypeuripreview',
   'slackbot',
   'slackbot-linkexpanding',
@@ -21,6 +28,8 @@ const SOCIAL_BOTS = [
   'telegrambot',
   'tiktok',
   'twitterbot',
+  'viber',
+  'vkshare',
   'whatsapp',
 ]
 
@@ -56,7 +65,7 @@ export default eventHandler(async (event) => {
   const { pathname: slug } = parsePath(event.path.replace(/^\/|\/$/g, ''))
   const { slugRegex, reserveSlug } = useAppConfig()
   const runtimeConfig = useRuntimeConfig(event)
-  const { caseSensitive, redirectWithQuery, redirectStatusCode, redirectNoStore } = runtimeConfig
+  const { caseSensitive, redirectWithQuery, redirectStatusCode, redirectNoStore, disableOg } = runtimeConfig
   const { linkProxyEnabled } = runtimeConfig.public
   // runtimeConfig.homeURL reads the deprecated NUXT_HOME_URL at runtime.
   const homeURL = runtimeConfig.public.homeURL || runtimeConfig.homeURL
@@ -81,6 +90,12 @@ export default eventHandler(async (event) => {
       link = await getLink(event, slug)
     }
 
+    if (link?.domain) {
+      const currentDomain = requestDomain(event)
+      if (link.domain.toLowerCase() !== currentDomain)
+        link = null
+    }
+
     if (link) {
       let locale: RedirectLocale | undefined
       const getLocale = () => {
@@ -95,6 +110,7 @@ export default eventHandler(async (event) => {
       const userAgent = getHeader(event, 'user-agent') || ''
       const query = getQuery(event)
       const shouldRedirectWithQuery = link.redirectWithQuery ?? redirectWithQuery
+      const shouldDisableOg = link.disableOg ?? disableOg
       const buildTarget = (url: string) => shouldRedirectWithQuery ? withQuery(url, query) : url
 
       // Pick the raw destination first (device > geo > default), then build one
@@ -132,18 +148,18 @@ export default eventHandler(async (event) => {
           const submittedPassword = typeof body?.password === 'string' ? body.password : ''
 
           if (!await verifyLinkPassword(submittedPassword, link.password)) {
-            return sendNoStoreHtml(generatePasswordHtml(slug, { hasError: true, locale: getLocale() }))
+            return sendNoStoreHtml(generatePasswordHtml(slug, { hasError: true, locale: getLocale(), favicon: link.favicon }))
           }
 
           // Password correct - show unsafe warning if needed
           if (link.unsafe && body?.confirm !== 'true') {
-            return sendNoStoreHtml(generateUnsafeWarningHtml(slug, targetUrl, { password: submittedPassword || undefined, locale: getLocale() }))
+            return sendNoStoreHtml(generateUnsafeWarningHtml(slug, targetUrl, { password: submittedPassword || undefined, locale: getLocale(), favicon: link.favicon }))
           }
 
           formConfirmed = true
         }
         else {
-          return sendNoStoreHtml(generatePasswordHtml(slug, { locale: getLocale() }))
+          return sendNoStoreHtml(generatePasswordHtml(slug, { locale: getLocale(), favicon: link.favicon }))
         }
       }
 
@@ -155,11 +171,11 @@ export default eventHandler(async (event) => {
             formConfirmed = true
           }
           else {
-            return sendNoStoreHtml(generateUnsafeWarningHtml(slug, targetUrl, { locale: getLocale() }))
+            return sendNoStoreHtml(generateUnsafeWarningHtml(slug, targetUrl, { locale: getLocale(), favicon: link.favicon }))
           }
         }
         else {
-          return sendNoStoreHtml(generateUnsafeWarningHtml(slug, targetUrl, { locale: getLocale() }))
+          return sendNoStoreHtml(generateUnsafeWarningHtml(slug, targetUrl, { locale: getLocale(), favicon: link.favicon }))
         }
       }
 
@@ -191,6 +207,11 @@ export default eventHandler(async (event) => {
         }
       }
 
+      if (isSocialBot(userAgent) && shouldDisableOg) {
+        setHeader(event, 'X-Robots-Tag', 'noindex, nofollow')
+        return sendNoStoreHtml(generateNoOgHtml())
+      }
+
       if (deviceRedirectUrl) {
         if (redirectNoStore)
           setHeader(event, 'Cache-Control', 'no-store')
@@ -214,7 +235,7 @@ export default eventHandler(async (event) => {
 
       if (link.cloaking) {
         const baseUrl = requestOrigin(event)
-        const html = generateCloakingHtml(link, targetUrl, baseUrl)
+        const html = generateCloakingHtml(link, targetUrl, baseUrl, { disableOg: shouldDisableOg })
         setHeader(event, 'Content-Type', 'text/html; charset=utf-8')
         setHeader(event, 'Cache-Control', 'no-store, private')
         return html
@@ -231,5 +252,20 @@ export default eventHandler(async (event) => {
 
       throw createError({ status: 404, statusText: 'Link not found' })
     }
+  }
+
+  // A single-segment path that fails slugRegex (for example `/!` or `/%C3%A4`) can never be
+  // a short link, so it is an unknown short code too. Paths with more segments, a file
+  // extension or a leading underscore are left to the app, its assets and public files.
+  if (
+    notFoundRedirect
+    && slug
+    && !slug.includes('/')
+    && !slug.startsWith('_')
+    && !/\.\w+$/.test(slug)
+    && !reserveSlug.includes(slug)
+    && !slugRegex.test(slug)
+  ) {
+    return sendRedirect(event, notFoundRedirect, 302)
   }
 })

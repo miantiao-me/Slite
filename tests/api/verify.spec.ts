@@ -78,6 +78,9 @@ describe('/api/verify', () => {
       userID: 'root',
       userEmail: 'root@127.0.0.1',
       accessEnabled: false,
+      isAdmin: true,
+      disableOg: false,
+      redirectWithQuery: false,
     })
     expect(data.url).toBe(server.url)
   })

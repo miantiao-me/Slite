@@ -13,6 +13,7 @@ defineRouteMeta({
             required: ['slug'],
             properties: {
               slug: { type: 'string', description: 'The slug of the link to delete' },
+              deleteAssets: { type: 'boolean', default: false, description: 'Also delete uploaded images under this slug' },
             },
           },
         },
@@ -23,8 +24,8 @@ defineRouteMeta({
 
 export default eventHandler(async (event) => {
   assertLinkWritesAllowed(event, 'delete')
-  const { slug } = await readValidatedBody(event, DeleteLinkSchema.parse)
-  await removeLink(event, slug)
+  const { slug, deleteAssets } = await readValidatedBody(event, DeleteLinkSchema.parse)
+  await removeLink(event, slug, { deleteAssets })
 
   // Sink responds 200 with an empty body; an undefined handler return would
   // become 204 No Content in the current h3/Nitro stack.

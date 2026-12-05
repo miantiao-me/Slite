@@ -98,7 +98,7 @@ Replace `https://your-domain` with your deployed instance address, and replace `
 - **Chrome Extension:** [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
 - **Raycast Extension:** [Raycast-Sink](https://github.com/foru17/raycast-sink)
 - **Apple Shortcuts:** [Sink Shortcuts](https://s.search1api.com/sink001)
-- **iOS App:** [Sink for iOS](https://apps.apple.com/app/id6745417598)
+- **iOS App:** [Sink Link Shortener for iOS](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
 
 When configuring third-party extensions, input your Slite deployment URL (e.g. `https://links.example.com`) and your `NUXT_SITE_TOKEN` in the settings dialog.
 

@@ -53,10 +53,11 @@ async function openAnalytics(dataDir: string): Promise<void> {
       event_id UUID PRIMARY KEY,
       index1 VARCHAR NOT NULL,
       timestamp TIMESTAMPTZ NOT NULL,
-      ${Array.from({ length: 16 }, (_, i) => `blob${i + 1} VARCHAR NOT NULL DEFAULT ''`).join(',\n      ')},
+      ${Array.from({ length: 17 }, (_, i) => `blob${i + 1} VARCHAR NOT NULL DEFAULT ''`).join(',\n      ')},
       double1 DOUBLE,
       double2 DOUBLE
     )`)
+    await client.run(`ALTER TABLE access_events ADD COLUMN IF NOT EXISTS blob17 VARCHAR DEFAULT ''`)
     instance = database
     connection = client
   }

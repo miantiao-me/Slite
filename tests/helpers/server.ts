@@ -143,8 +143,10 @@ export class TestServer {
       NUXT_AI_BASE_URL: '',
       NUXT_AI_MODEL: '',
       NUXT_TRUST_PROXY: 'false',
+      NUXT_DISABLE_OG: 'false',
       NUXT_PUBLIC_PREVIEW_MODE: '',
       NUXT_PUBLIC_HOME_URL: '',
+      NUXT_PUBLIC_DOMAINS: '',
       NUXT_HOME_URL: '',
       NUXT_PUBLIC_LINK_PROXY_ENABLED: '',
       // Keep ambient corporate-proxies and Node env-proxy opts out of tests;

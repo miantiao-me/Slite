@@ -1,6 +1,27 @@
+import { request as httpRequest } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { UpstreamProxy } from './helpers/upstream-proxy'
-import { deleteStoredLinks, fetch, postJson, server, useTestServer } from './utils'
+import { deleteStoredLinks, fetch, postJson, putJson, server, useTestServer } from './utils'
+
+function requestWithHost(path: string, headers: Record<string, string>) {
+  const target = new URL(path, server.url)
+  return new Promise<{ status: number, headers: Record<string, string | string[] | undefined>, body: string }>((resolve, reject) => {
+    const req = httpRequest({
+      hostname: target.hostname,
+      port: target.port,
+      path: `${target.pathname}${target.search}`,
+      method: 'GET',
+      headers,
+    }, (res) => {
+      let body = ''
+      res.setEncoding('utf8')
+      res.on('data', chunk => (body += chunk))
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }))
+    })
+    req.on('error', reject)
+    req.end()
+  })
+}
 
 const createdSlugs: string[] = []
 
@@ -241,6 +262,44 @@ describe('/', () => {
     expect(html).toContain('allow-top-navigation-by-user-activation')
     expect(html).toContain('allow-downloads')
     expect(html).toContain('allow-modals')
+  })
+
+  it('renders the custom favicon on cloaked, password, and unsafe warning pages', async () => {
+    const cloakSlug = `cloaking-favicon-${crypto.randomUUID()}`
+    const favicon = `/_assets/images/${cloakSlug}/icon.png`
+
+    expect((await postJson('/api/link/create', {
+      url: 'https://example.com/favicon-target',
+      slug: cloakSlug,
+      cloaking: true,
+      favicon,
+    })).status).toBe(201)
+    createdSlugs.push(cloakSlug)
+
+    const cloakResponse = await fetch(`/${cloakSlug}`, { redirect: 'manual' })
+    expect(cloakResponse.status).toBe(200)
+    expect(await cloakResponse.text()).toContain(`<link rel="icon" href="${server.url}${favicon}">`)
+
+    const gatedSlug = `gated-favicon-${crypto.randomUUID()}`
+    expect((await postJson('/api/link/create', {
+      url: 'https://example.com/gated-target',
+      slug: gatedSlug,
+      password: 'secret',
+      unsafe: true,
+      favicon,
+    })).status).toBe(201)
+    createdSlugs.push(gatedSlug)
+
+    const passwordHtml = await (await fetch(`/${gatedSlug}`, { redirect: 'manual' })).text()
+    expect(passwordHtml).toContain(`<link rel="icon" href="${favicon}">`)
+
+    const warningHtml = await (await fetch(`/${gatedSlug}`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ password: 'secret' }),
+    })).text()
+    expect(warningHtml).toContain(`<link rel="icon" href="${favicon}">`)
   })
 
   it('prefers device redirect when geo rules are configured', async () => {
@@ -690,5 +749,247 @@ describe('proxied link gates', { concurrent: false }, () => {
     expect(response.status).toBe(200)
     expect(await response.text()).toContain('Password Required')
     expect(upstream.callsFor('denied.test').length).toBe(0)
+  })
+})
+
+describe('not found redirect', { concurrent: false }, () => {
+  const notFoundRedirect = 'https://example.com/not-found'
+
+  beforeAll(async () => {
+    await server.restart({ NUXT_NOT_FOUND_REDIRECT: notFoundRedirect })
+  })
+
+  afterAll(async () => {
+    await server.restart()
+  })
+
+  it('redirects an unknown slug', async () => {
+    const response = await fetch(`/missing-${crypto.randomUUID()}`, { redirect: 'manual' })
+    expect(response.status).toBe(302)
+    expect(response.headers.get('Location')).toBe(notFoundRedirect)
+  })
+
+  it.each(['!', '%C3%A4', 'caf%C3%A9', 'hello!world'])('redirects a path that can never be a slug: /%s', async (slug) => {
+    const response = await fetch(`/${slug}`, { redirect: 'manual' })
+    expect(response.status).toBe(302)
+    expect(response.headers.get('Location')).toBe(notFoundRedirect)
+  })
+
+  it.each(['/favicon.ico', '/robots.txt', '/dashboard'])('leaves %s to the app', async (path) => {
+    const response = await fetch(path, { redirect: 'manual' })
+    expect(response.headers.get('Location')).not.toBe(notFoundRedirect)
+  })
+})
+
+describe('global redirect with query', { concurrent: false }, () => {
+  beforeAll(async () => {
+    await server.restart({ NUXT_REDIRECT_WITH_QUERY: 'true' })
+  })
+
+  afterAll(async () => {
+    await server.restart()
+  })
+
+  it('follows the global setting when omitted and respects an explicit false override', async () => {
+    const slug = `global-query-${crypto.randomUUID()}`
+    const targetUrl = 'https://example.com/landing'
+
+    expect((await postJson('/api/link/create', { url: targetUrl, slug })).status).toBe(201)
+    createdSlugs.push(slug)
+
+    const inherited = await fetch(`/${slug}?ref=global`, { redirect: 'manual' })
+    expect(inherited.status).toBe(301)
+    expect(inherited.headers.get('Location')).toBe('https://example.com/landing?ref=global')
+
+    expect((await putJson('/api/link/edit', { url: targetUrl, slug, redirectWithQuery: false })).status).toBe(201)
+
+    const disabled = await fetch(`/${slug}?ref=global`, { redirect: 'manual' })
+    expect(disabled.status).toBe(301)
+    expect(disabled.headers.get('Location')).toBe(targetUrl)
+
+    expect((await putJson('/api/link/edit', { url: targetUrl, slug })).status).toBe(201)
+
+    const restored = await fetch(`/${slug}?ref=global`, { redirect: 'manual' })
+    expect(restored.status).toBe(301)
+    expect(restored.headers.get('Location')).toBe('https://example.com/landing?ref=global')
+  })
+})
+
+describe('multi-domain redirect matching', { concurrent: false }, () => {
+  it('serves domain-scoped links only on their assigned host and respects NUXT_TRUST_PROXY', async () => {
+    const scopedSlug = `domain-scoped-${crypto.randomUUID().slice(0, 8)}`
+    const sharedSlug = `domain-shared-${crypto.randomUUID().slice(0, 8)}`
+
+    expect((await postJson('/api/link/create', {
+      url: 'https://example.com/scoped',
+      slug: scopedSlug,
+      domain: 'go.example.com',
+      password: 'secret',
+    })).status).toBe(201)
+    createdSlugs.push(scopedSlug)
+
+    expect((await postJson('/api/link/create', {
+      url: 'https://example.com/shared',
+      slug: sharedSlug,
+    })).status).toBe(201)
+    createdSlugs.push(sharedSlug)
+
+    // Matching Host header (case-insensitive) reaches the link.
+    const matched = await requestWithHost(`/${scopedSlug}`, {
+      'Host': 'GO.EXAMPLE.COM',
+      'x-link-password': 'secret',
+    })
+    expect(matched.status).toBe(301)
+    expect(matched.headers.location).toBe('https://example.com/scoped')
+
+    // Mismatched Host returns 404 without exposing password protection, and ignores untrusted X-Forwarded-Host.
+    const mismatched = await requestWithHost(`/${scopedSlug}`, {
+      'Host': 'other.example.com',
+      'X-Forwarded-Host': 'go.example.com',
+    })
+    expect(mismatched.status).toBe(404)
+
+    // Domainless link works on any Host.
+    for (const host of ['go.example.com', 'other.example.com']) {
+      const response = await requestWithHost(`/${sharedSlug}`, { Host: host })
+      expect(response.status).toBe(301)
+      expect(response.headers.location).toBe('https://example.com/shared')
+    }
+
+    // With NUXT_TRUST_PROXY=true, X-Forwarded-Host is trusted.
+    await server.restart({ NUXT_TRUST_PROXY: 'true' })
+    try {
+      const forwardedMatch = await fetch(`/${scopedSlug}`, {
+        redirect: 'manual',
+        headers: {
+          'X-Forwarded-Host': 'go.example.com',
+          'x-link-password': 'secret',
+        },
+      })
+      expect(forwardedMatch.status).toBe(301)
+      expect(forwardedMatch.headers.get('Location')).toBe('https://example.com/scoped')
+    }
+    finally {
+      await server.restart()
+    }
+  })
+})
+
+describe('disable social OpenGraph previews', { concurrent: false }, () => {
+  it('suppresses OG previews for social bots when disabled per link while still redirecting browsers', async () => {
+    const slug = `disable-og-link-${crypto.randomUUID().slice(0, 8)}`
+    const targetUrl = 'https://example.com/secret-preview'
+
+    expect((await postJson('/api/link/create', {
+      url: targetUrl,
+      slug,
+      title: 'Hidden Title',
+      image: '/_assets/images/test/preview.png',
+      disableOg: true,
+    })).status).toBe(201)
+    createdSlugs.push(slug)
+
+    const botResponse = await fetch(`/${slug}`, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'Twitterbot/1.0' },
+    })
+    expect(botResponse.status).toBe(200)
+    expect(botResponse.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
+    const botHtml = await botResponse.text()
+    expect(botHtml).toContain('noindex, nofollow')
+    expect(botHtml).not.toContain('og:image')
+    expect(botHtml).not.toContain('og:title')
+    expect(botHtml).not.toContain('Hidden Title')
+    expect(botHtml).not.toContain(targetUrl)
+
+    const browserResponse = await fetch(`/${slug}`, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+    })
+    expect(browserResponse.status).toBe(301)
+    expect(browserResponse.headers.get('Location')).toBe(targetUrl)
+  })
+
+  it('omits OG meta tags on cloaked pages when disableOg is active', async () => {
+    const slug = `disable-og-cloak-${crypto.randomUUID().slice(0, 8)}`
+    expect((await postJson('/api/link/create', {
+      url: 'https://example.com/cloaked',
+      slug,
+      title: 'Cloak Title',
+      image: '/_assets/images/test/cloak.png',
+      cloaking: true,
+      disableOg: true,
+    })).status).toBe(201)
+    createdSlugs.push(slug)
+
+    const response = await fetch(`/${slug}`, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+    })
+    expect(response.status).toBe(200)
+    const html = await response.text()
+    expect(html).toContain('<iframe')
+    expect(html).not.toContain('og:image')
+    expect(html).not.toContain('twitter:image')
+    expect(html).toContain('noindex, nofollow')
+  })
+
+  it('follows global NUXT_DISABLE_OG when unset and allows per-link override to re-enable previews', async () => {
+    await server.restart({ NUXT_DISABLE_OG: 'true' })
+    try {
+      const slug = `disable-og-global-${crypto.randomUUID().slice(0, 8)}`
+      const targetUrl = 'https://example.com/global-og'
+
+      expect((await postJson('/api/link/create', {
+        url: targetUrl,
+        slug,
+        title: 'Global Test Title',
+        image: '/_assets/images/test/global.png',
+      })).status).toBe(201)
+      createdSlugs.push(slug)
+
+      const blocked = await fetch(`/${slug}`, {
+        redirect: 'manual',
+        headers: { 'User-Agent': 'TelegramBot (like TwitterBot)' },
+      })
+      expect(blocked.status).toBe(200)
+      const blockedHtml = await blocked.text()
+      expect(blockedHtml).not.toContain('og:image')
+      expect(blockedHtml).not.toContain('Global Test Title')
+
+      expect((await putJson('/api/link/edit', {
+        url: targetUrl,
+        slug,
+        title: 'Global Test Title',
+        image: '/_assets/images/test/global.png',
+        disableOg: false,
+      })).status).toBe(201)
+
+      const allowed = await fetch(`/${slug}`, {
+        redirect: 'manual',
+        headers: { 'User-Agent': 'TelegramBot (like TwitterBot)' },
+      })
+      expect(allowed.status).toBe(200)
+      const allowedHtml = await allowed.text()
+      expect(allowedHtml).toContain('og:image')
+      expect(allowedHtml).toContain('Global Test Title')
+
+      expect((await putJson('/api/link/edit', {
+        url: targetUrl,
+        slug,
+        title: 'Global Test Title',
+        image: '/_assets/images/test/global.png',
+      })).status).toBe(201)
+
+      const blockedAgain = await fetch(`/${slug}`, {
+        redirect: 'manual',
+        headers: { 'User-Agent': 'TelegramBot (like TwitterBot)' },
+      })
+      expect(blockedAgain.status).toBe(200)
+      expect(await blockedAgain.text()).not.toContain('og:image')
+    }
+    finally {
+      await server.restart()
+    }
   })
 })

@@ -44,10 +44,15 @@ describe('access log geo fields', () => {
       longitude: 11.5756,
     })
 
-    const result = collectAccessLog(createRequestEvent({ 'accept-language': 'de-DE,de;q=0.9', 'referer': 'https://news.example/article' }))
+    const result = collectAccessLog(createRequestEvent({
+      'host': 'Go.Example.com',
+      'accept-language': 'de-DE,de;q=0.9',
+      'referer': 'https://news.example/article',
+    }))
 
     expect(mocks.lookupGeo).toHaveBeenCalledWith('203.0.113.7')
     expect(result?.logs).toMatchObject({
+      domain: 'go.example.com',
       country: 'DE',
       region: 'Bavaria',
       city: 'Munich',
@@ -119,11 +124,12 @@ describe('access log DuckDB write mapping', () => {
       browserType: 'browser',
       device: 'PC',
       deviceType: 'desktop',
+      domain: 'go.example.com',
     })
 
     expect(mocks.runAnalytics).toHaveBeenCalledOnce()
     const [sql, parameters] = mocks.runAnalytics.mock.calls[0]!
-    expect(sql).toBe('INSERT INTO access_events (event_id, index1, timestamp, blob1, blob2, blob3, blob4, blob5, blob6, blob7, blob8, blob9, blob10, blob11, blob12, blob13, blob14, blob15, double1, double2) VALUES (?, ?, to_timestamp(?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    expect(sql).toBe('INSERT INTO access_events (event_id, index1, timestamp, blob1, blob2, blob3, blob4, blob5, blob6, blob7, blob8, blob9, blob10, blob11, blob12, blob13, blob14, blob15, blob17, double1, double2) VALUES (?, ?, to_timestamp(?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     expect(sql).not.toContain('blob16')
     expect(parameters[0]).toMatch(/^[\da-f-]{36}$/)
     expect(parameters.slice(1)).toEqual([
@@ -144,6 +150,7 @@ describe('access log DuckDB write mapping', () => {
       'browser',
       'PC',
       'desktop',
+      'go.example.com',
       null,
       null,
     ])

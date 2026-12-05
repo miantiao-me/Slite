@@ -57,6 +57,7 @@ Settings applied at the frontend / UI level:
 | `NUXT_PUBLIC_IMPORT_BATCH_LIMIT`  | `50`    | Dashboard import batch chunk size; each batch request sends at most half this number (default 25 records). Export page size is fixed at 50.          |
 | `NUXT_PUBLIC_MAX_URL_LENGTH`      | `16384` | Maximum target URL length in characters (256-24000).                                                                                                 |
 | `NUXT_PUBLIC_HOME_URL`            | Empty   | Non-empty URL redirects `/`; empty shows the built-in Slite homepage.                                                                                |
+| `NUXT_PUBLIC_DOMAINS`             | Empty   | Comma-separated custom domains (for example `go.example.com,s.example.com`) for multi-domain links and analytics filters.                            |
 | `NUXT_PUBLIC_LINK_PROXY_ENABLED`  | `false` | `true` allows links to opt into [reverse proxy mode](/features/links#reverse-proxy-mode); when off, stored proxy links fall back to plain redirects. |
 
 `NUXT_PUBLIC_*` values are read when the process starts, so restart the Node.js process or recreate the Docker container after changing them.
@@ -83,6 +84,7 @@ Settings applied at the frontend / UI level:
 | `NUXT_IMPORT_REQUEST_LIMIT`   | `100`   | Maximum number of links accepted in a single `POST /api/link/import` request.                                              |
 | `NUXT_LIST_QUERY_LIMIT`       | `500`   | Maximum number of records returned in dashboard list queries.                                                              |
 | `NUXT_DISABLE_BOT_ACCESS_LOG` | `false` | `true` drops detected bot traffic from DuckDB analytics and click webhook events.                                          |
+| `NUXT_DISABLE_OG`             | `false` | `true` disables social media OpenGraph preview cards globally (can be overridden per link).                                |
 | `NUXT_ANALYTICS_RETENTION`    | Empty   | Optional retention window for DuckDB access logs (e.g. `30d`, `6m`, `1y`). Empty keeps all events indefinitely.            |
 | `NUXT_API_CORS`               | `false` | Build-time option: `true` enables CORS on `/api/**` for source builds and `nuxt dev`. Baked into build output.             |
 

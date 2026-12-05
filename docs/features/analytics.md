@@ -11,7 +11,7 @@ Slite features a built-in analytics engine powered by [DuckDB](https://duckdb.or
 
 Every short-link access event captures the following dimensions:
 
-- **Network:** Full client IP address, referer host, and preferred language from `Accept-Language`.
+- **Network:** Full client IP address, request domain (host), referer host, and preferred language from `Accept-Language`.
 - **Client context:** Parsed browser name, operating system, and device category (desktop, mobile, tablet).
 - **Geographic location:** Resolved country, region, city, and approximate coordinates derived from the local GeoIP database.
 
@@ -30,7 +30,7 @@ The dashboard queries DuckDB to deliver aggregated metrics:
 - Total clicks, unique visitors, and daily visit distributions.
 - Top referrers and incoming search domains.
 - Breakdown charts by device type, browser, operating system, and geographic regions.
-- Multi-dimensional filtering by slug, time window, country, device, and referrer.
+- Multi-dimensional filtering by slug, domain, time window, country, device, and referrer.
 
 The protected `GET /api/logs/events` endpoint provides recent events to authenticated dashboard users with client IP addresses sanitized out.
 

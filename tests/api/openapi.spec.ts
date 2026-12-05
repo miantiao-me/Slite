@@ -99,20 +99,30 @@ describe('openapi document', () => {
     expect(password?.description).toContain('empty string clears')
   })
 
-  it('documents ImportData with full link items', async () => {
+  it('documents ImportData with both object and minimal array forms', async () => {
     const spec = await getOpenApiSpec()
     const importData = spec.components?.schemas?.ImportData
+    const variants = (importData?.anyOf ?? []) as JsonObject[]
 
-    expect(importData?.required).toEqual(expect.arrayContaining(['version', 'links']))
-    const items = importData?.properties?.links?.items
-    expect(items?.type).toBe('object')
-    expect(items?.required).toEqual(expect.arrayContaining(['url', 'slug']))
-    expect(items?.properties?.url?.format).toBe('uri')
-    expect(items?.properties?.tags?.type).toBe('array')
+    const objectVariant = variants.find(variant => variant.type === 'object')
+    const arrayVariant = variants.find(variant => variant.type === 'array')
+
+    expect(objectVariant?.required).toEqual(['links'])
+    expect(objectVariant?.properties?.version?.default).toBe('1.0')
+    expect(arrayVariant?.minItems).toBe(1)
+
+    for (const items of [objectVariant?.properties?.links?.items, arrayVariant?.items]) {
+      expect(items?.type).toBe('object')
+      expect(items?.required).toEqual(expect.arrayContaining(['url', 'slug']))
+      expect(items?.properties?.url?.format).toBe('uri')
+      expect(items?.properties?.tags?.type).toBe('array')
+    }
   })
 
   it('publishes geo routing in the create, edit, upsert, and import request schemas', async () => {
     const spec = await getOpenApiSpec()
+    const importSchema = resolveSchema(spec, jsonBodySchema(spec, '/api/link/import', 'post'))
+    const importObjectVariant = (importSchema?.anyOf as JsonObject[] | undefined)?.find(variant => variant.type === 'object')
 
     expect(JSON.stringify(spec.components?.schemas)).toContain('Geo-routing rules')
 
@@ -120,7 +130,7 @@ describe('openapi document', () => {
       ['POST /api/link/create', resolveSchema(spec, jsonBodySchema(spec, '/api/link/create', 'post'))],
       ['PUT /api/link/edit', resolveSchema(spec, jsonBodySchema(spec, '/api/link/edit', 'put'))],
       ['POST /api/link/upsert', resolveSchema(spec, jsonBodySchema(spec, '/api/link/upsert', 'post'))],
-      ['POST /api/link/import', resolveSchema(spec, jsonBodySchema(spec, '/api/link/import', 'post'))?.properties?.links?.items],
+      ['POST /api/link/import', importObjectVariant?.properties?.links?.items],
     ]
     for (const [label, schema] of requestSchemas) {
       const geo = schema?.properties?.geo

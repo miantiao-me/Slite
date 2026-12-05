@@ -57,9 +57,7 @@ function distinctReferers(column: string): RawBuilder<number> {
 // The event argument mirrors Sink's signature; Slite's analytics run against a
 // fixed DuckDB access_events table instead of a runtime-configured dataset.
 function filteredQuery(query: FilterQuery, _event: H3Event) {
-  // buildAnalyticsFilter types its argument as the paginated Query for
-  // historical reasons; the limit it never reads is filled with a placeholder.
-  const filter = buildAnalyticsFilter({ ...query, limit: 0 })
+  const filter = buildAnalyticsFilter(query)
   const analyticsQuery = createAnalyticsQuery()
   return filter ? analyticsQuery.where(filter) : analyticsQuery
 }

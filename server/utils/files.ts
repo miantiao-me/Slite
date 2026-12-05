@@ -1,7 +1,7 @@
 import type { Storage } from 'unstorage'
 import { Buffer } from 'node:buffer'
 import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, realpath, rename, unlink } from 'node:fs/promises'
+import { lstat, mkdir, realpath, rename, rm, unlink } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { createStorage } from 'unstorage'
 import fsDriver from 'unstorage/drivers/fs'
@@ -82,7 +82,7 @@ export async function writeStoredFile(area: StorageArea, key: string, data: Uint
 }
 
 export async function readStoredImage(key: string): Promise<{ body: Buffer, contentType: string, etag: string } | null> {
-  const match = /^images\/[\w-]+\/[\w-]+\.(jpeg|png|webp|gif)$/.exec(key)
+  const match = /^images\/[\w-]+\/[\w-]+\.(jpeg|png|webp|gif|ico)$/.exec(key)
   if (!match)
     throw createError({ statusCode: 400, statusMessage: 'Invalid image path' })
   try {
@@ -97,11 +97,42 @@ export async function readStoredImage(key: string): Promise<{ body: Buffer, cont
     if (!stored)
       return null
     const body = Buffer.isBuffer(stored) ? stored : Buffer.from(stored as Uint8Array)
-    return { body, contentType: `image/${match[1]}`, etag: `"${createHash('sha256').update(body).digest('hex')}"` }
+    const contentType = match[1] === 'ico' ? 'image/x-icon' : `image/${match[1]}`
+    return { body, contentType, etag: `"${createHash('sha256').update(body).digest('hex')}"` }
   }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT')
       return null
     throw error
+  }
+}
+
+/**
+ * Deletes all uploaded image assets stored under `files/images/<slug>/`.
+ * Failures are logged rather than thrown so deleting the authoritative link record never rolls back.
+ */
+export async function deleteLinkAssets(slugs: Iterable<string>): Promise<void> {
+  for (const slug of new Set(slugs)) {
+    if (!slug)
+      continue
+    const prefix = `images/${slug}/`
+    try {
+      const [part] = validateSegments(slug)
+      const root = await storageDirectory('images', false)
+      const target = join(root, part!)
+      const stat = await lstat(target)
+      if (!stat.isDirectory() || stat.isSymbolicLink())
+        throw new Error('Unsafe asset directory')
+      await rm(target, { recursive: true, force: true })
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+        continue
+      console.error({
+        event: 'link_assets.delete.failed',
+        prefix,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
   }
 }

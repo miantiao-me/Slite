@@ -401,7 +401,7 @@ describe('analytics connection lifecycle', () => {
       // Closed analytics must stay unavailable instead of lazily reopening.
       await expect(analytics.runAnalytics('select 1')).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
       expect(duckdb.create).toHaveBeenCalledOnce()
-      expect(run).toHaveBeenCalledOnce()
+      expect(run).toHaveBeenCalledTimes(2)
     }
     finally {
       await rm(dataDir, { recursive: true, force: true })

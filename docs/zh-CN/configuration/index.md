@@ -57,6 +57,7 @@ Cleanup runs every 24 hours after storage initialization, independently of autom
 | `NUXT_PUBLIC_IMPORT_BATCH_LIMIT`  | `50`    | 仪表盘导入分批大小；单次批量请求最多携带该数值的一半（默认 25 条）。导出分页固定为 50 条。                  |
 | `NUXT_PUBLIC_MAX_URL_LENGTH`      | `16384` | 目标 URL 最大字符数（256-24000）。                                                                          |
 | `NUXT_PUBLIC_HOME_URL`            | 空      | 非空则把 `/` 重定向到该 URL；空则显示 Slite 内置默认首页。                                                  |
+| `NUXT_PUBLIC_DOMAINS`             | 空      | 逗号分隔的多域名列表（如 `go.example.com,s.example.com`），启用链接域名选择与分析/列表按域名筛选。          |
 | `NUXT_PUBLIC_LINK_PROXY_ENABLED`  | `false` | `true` 时允许链接开启[反向代理模式](/zh-CN/features/links#反向代理模式)；关闭时存量代理链接回退为普通跳转。 |
 
 `NUXT_PUBLIC_*` 的值在进程启动时读取，修改后需重启 Node.js 进程或重建 Docker 容器。
@@ -83,6 +84,7 @@ Cleanup runs every 24 hours after storage initialization, independently of autom
 | `NUXT_IMPORT_REQUEST_LIMIT`   | `100`   | `POST /api/link/import` 单次请求允许提交的最大链接数量。                                            |
 | `NUXT_LIST_QUERY_LIMIT`       | `500`   | 仪表盘列表查询返回的最大记录条数。                                                                  |
 | `NUXT_DISABLE_BOT_ACCESS_LOG` | `false` | 设为 `true` 时从 DuckDB 访问分析统计与 Webhook 投递中剔除检测到的爬虫与机器人流量。                 |
+| `NUXT_DISABLE_OG`             | `false` | 设为 `true` 时全局禁用社交媒体 OpenGraph 预览卡片（仍可按单条链接单独覆盖）。                       |
 | `NUXT_ANALYTICS_RETENTION`    | 空      | DuckDB 访问日志保留时长（如 `30d`、`6m`、`1y`）；默认留空不自动清理。                               |
 | `NUXT_API_CORS`               | `false` | 仅源码构建选项：设为 `true` 在源码构建与 `nuxt dev` 下启用 `/api/**` 的跨域访问。发布镜像已固化。   |
 

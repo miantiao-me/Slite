@@ -21,7 +21,7 @@ Local development listens on `http://localhost:5483`. The container also listens
 
 ## Verification and location
 
-- `GET /api/verify` returns `{ name, url, authMethod, userID, userEmail, accessEnabled }`. `name` is always `Slite` and `url` is the request origin. `accessEnabled` is always `false` because Cloudflare Access does not apply to Slite; the field is kept for Sink compatibility.
+- `GET /api/verify` returns `{ name, url, authMethod, userID, userEmail, accessEnabled, isAdmin, disableOg, redirectWithQuery }`. `name` is always `Slite` and `url` is the request origin. `accessEnabled` is always `false` and `isAdmin` is always `true` because Cloudflare Access does not apply to Slite; the fields are kept for Sink compatibility. `disableOg` and `redirectWithQuery` report the instance defaults.
 - `GET /api/location` returns `{ "latitude"?: <number>, "longitude"?: <number> }` and is the only unauthenticated API route. Missing coordinates are omitted, so the body is `{}` when no GeoIP database is loaded.
 
 ## Links
@@ -51,7 +51,7 @@ Local development listens on `http://localhost:5483`. The container also listens
 }
 ```
 
-Required: `url`. Optional: `slug` (auto-generated when omitted), `comment`, `expiration` (unix seconds, must be in the future), `title`, `description`, `image` (URL returned by `POST /api/upload/image`, a multipart upload with `file` and `slug`), `apple` and `google` (device routing), `tags` (up to 10 tags, 1-32 characters each), `cloaking`, `redirectWithQuery`, `proxy` (reverse proxy mode; requires `NUXT_PUBLIC_LINK_PROXY_ENABLED=true`, mutually exclusive with `cloaking`), `password`, `unsafe`, `geo` (country-code routing map). Country-based redirects execute when a GeoIP database is loaded; otherwise the default `url` is used.
+Required: `url`. Optional: `slug` (auto-generated when omitted or empty), `domain` (restrict to a single host, or omit to serve on all domains), `comment`, `expiration` (unix seconds, must be in the future), `title`, `description`, `image` and `favicon` (URLs returned by `POST /api/upload/image`, or external `http(s)` / root-relative paths), `apple` and `google` (device routing), `tags` (up to 10 tags, 1-32 characters each), `cloaking`, `redirectWithQuery`, `disableOg`, `proxy` (reverse proxy mode; requires `NUXT_PUBLIC_LINK_PROXY_ENABLED=true`, mutually exclusive with `cloaking`), `password`, `unsafe`, `geo` (country-code routing map). Country-based redirects execute when a GeoIP database is loaded; otherwise the default `url` is used.
 
 When `NUXT_SAFE_BROWSING_DOH` is configured and `unsafe` is omitted, the server checks the URL through DoH and may mark it unsafe.
 
@@ -69,24 +69,25 @@ Returns `201` with `{ "link": { ... }, "shortLink": "https://your-domain/custom-
 
 ### Delete
 
-`POST /api/link/delete` with `{ "slug": "slug-to-delete" }`. Returns `200 OK` with an empty body, matching Sink.
+`POST /api/link/delete` with `{ "slug": "slug-to-delete", "deleteAssets": false }`. Set `deleteAssets: true` to also delete uploaded images stored under `images/<slug>/`. Returns `200 OK` with an empty body, or `404` when the link does not exist.
 
 ### List
 
-`GET /api/link/list?limit=20&cursor=next-cursor&sort=newest&tag=docs&status=active`
+`GET /api/link/list?limit=20&cursor=next-cursor&sort=newest&tag=docs&domain=go.example.com&status=active`
 
 - `limit`: 1-1000, default 20
 - `cursor`: pagination cursor from the previous response
 - `sort`: `az`, `za`, `newest` (default), `oldest`
 - `tag`: exact normalized tag
+- `domain`: exact normalized domain (host)
 - `status`: `active` (default), `expired`, `all`
 
 Returns `{ "links": [...], "list_complete": false, "cursor": "next-cursor" }`. Password values are masked.
 
 ### Search, count, and tags
 
-- `GET /api/link/search?q=keyword` or `?url=https://example.com`; a `q` or `url` selector is required, otherwise an empty array is returned. Supports `tag`, `status`, and `limit` (max 1000). `POST /api/link/search` accepts `{ "url": "https://example.com", "limit": 20 }` for an exact URL match kept out of the query string.
-- `GET /api/link/count?q=keyword` returns `{ "count": 3 }`.
+- `GET /api/link/search?q=keyword` or `?url=https://example.com`; a `q` or `url` selector is required, otherwise an empty array is returned. Supports `tag`, `domain`, `status`, and `limit` (max 1000). `POST /api/link/search` accepts `{ "url": "https://example.com", "limit": 20 }` for an exact URL match kept out of the query string.
+- `GET /api/link/count?q=keyword` supports `q`, `url`, `tag`, `domain`, and `status`, returning `{ "count": 3 }`.
 - `GET /api/link/tags` lists tags currently in use.
 
 ### Check target URLs
@@ -95,7 +96,7 @@ Returns `{ "links": [...], "list_complete": false, "cursor": "next-cursor" }`. P
 
 ## Uploads and backups
 
-- `POST /api/upload/image` takes a multipart body with `file` and `slug`, stores the image locally, and returns `{ "url": "/_assets/images/<slug>/<id>.<ext>", "key": "images/<slug>/<id>.<ext>" }` — the same path and response contract as Sink's R2 upload. Uploaded assets are served with immutable cache headers.
+- `POST /api/upload/image` takes a multipart body with `file`, `slug`, and optional `kind` (`image` default up to 5 MB for JPEG/PNG/WebP/GIF, or `favicon` up to 1 MB for PNG/JPEG/WebP/ICO; SVG is rejected), stores the asset locally, and returns `{ "url": "/_assets/images/<slug>/<id>.<ext>", "key": "images/<slug>/<id>.<ext>" }` — the same path and response contract as Sink's R2 upload. Uploaded assets are served with immutable cache headers.
 - `POST /api/backup` writes a link JSON export to local backup storage and returns `{ "success": true, "message": "Backup completed successfully" }`.
 
 ## Import and export
@@ -119,7 +120,7 @@ Request pages with the returned `cursor` until `list_complete` is true, and reta
 
 ### Import
 
-`POST /api/link/import` with the export-shaped body:
+`POST /api/link/import` with either the export-shaped object (`version` defaults to `"1.0"` when omitted) or a plain non-empty JSON array of link objects:
 
 ```json
 {
@@ -156,7 +157,7 @@ Expired records are accepted, active slug conflicts are skipped rather than over
 ## Analytics
 
 - `GET /api/stats/counters` returns `{ visits, visitors, referers }`.
-- `GET /api/stats/metrics?type=referer` — `type` is required; valid values are `browser`, `browserType`, `city`, `country`, `device`, `deviceType`, `ip`, `language`, `latitude`, `longitude`, `os`, `referer`, `region`, `slug`, `timezone`, `ua`, and `url`. Returns `{ name, count }` rows; `COLO` is rejected because it is Cloudflare-only.
+- `GET /api/stats/metrics?type=referer` — `type` is required; valid values are `browser`, `browserType`, `city`, `country`, `device`, `deviceType`, `domain`, `ip`, `language`, `latitude`, `longitude`, `os`, `referer`, `region`, `slug`, `timezone`, `ua`, and `url`. Returns `{ name, count }` rows; `COLO` is rejected because it is Cloudflare-only.
 - `GET /api/stats/views?unit=day` — `unit` is required: `minute`, `hour`, or `day`. Optional `clientTimezone` (default `Etc/UTC`). Returns `{ time, visits, visitors }` rows.
 - `GET /api/stats/heatmap` — optional `clientTimezone` (default `Etc/UTC`). Returns weekday/hour rows.
 - `GET /api/stats/export?startAt=1717200000&endAt=1719791999&slug=custom-slug` returns `text/csv` with `slug`, `url`, `viewer`, `views`, and `referer` columns, plus `Content-Disposition: attachment; filename="slite-access-<timestamp>.csv"` for Sink compatibility.

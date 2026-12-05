@@ -98,7 +98,7 @@ claude mcp add --transport http slite https://your-domain/api/mcp --header "Auth
 - **Chrome 扩展：** [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
 - **Raycast 插件：** [Raycast-Sink](https://github.com/foru17/raycast-sink)
 - **Apple 快捷指令：** [Sink Shortcuts](https://s.search1api.com/sink001)
-- **iOS 客户端：** [Sink for iOS](https://apps.apple.com/app/id6745417598)
+- **iOS 客户端：** [Sink Link Shortener for iOS](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
 
 在第三方客户端的配置界面中，填入你的 Slite 访问地址（如 `https://links.example.com`）以及你的 `NUXT_SITE_TOKEN` 即可直接使用。
 

@@ -1,15 +1,19 @@
 import type { H3Event } from 'h3'
 import type { EditLink, Link } from '#shared/schemas/link'
+import { normalizeDomain } from '#shared/utils/domain'
 
 const editableOptionalLinkFields = [
+  'domain',
   'comment',
   'title',
   'description',
   'image',
+  'favicon',
   'apple',
   'google',
   'cloaking',
   'redirectWithQuery',
+  'disableOg',
   'proxy',
   'expiration',
   'unsafe',
@@ -46,6 +50,8 @@ async function detectUnsafeLink(event: H3Event, link: Pick<Link, 'url' | 'unsafe
 
 async function prepareIncomingLink(event: H3Event, link: Link): Promise<void> {
   link.slug = normalizeSlug(event, link.slug)
+  if (link.domain)
+    link.domain = normalizeDomain(link.domain)
   await detectUnsafeLink(event, link)
 }
 
@@ -57,7 +63,7 @@ async function hashNewLinkPassword(link: Link): Promise<void> {
 function buildLinkResponse(event: H3Event, link: Link): LinkResponse {
   return {
     link: sanitizeLinkPassword(link),
-    shortLink: buildShortLink(event, link.slug),
+    shortLink: buildShortLink(event, link.slug, link.domain),
   }
 }
 
@@ -121,6 +127,8 @@ export async function upsertLink(event: H3Event, link: Link): Promise<LinkRespon
 export async function replaceLink(event: H3Event, link: EditLink): Promise<LinkResponse> {
   assertLinkWritesAllowed(event, 'edit')
   link.slug = normalizeSlug(event, link.slug)
+  if (link.domain)
+    link.domain = normalizeDomain(link.domain)
 
   const existingLink = await getAnyAuthoritativeLink(event, link.slug)
   if (!existingLink)
@@ -138,7 +146,11 @@ export async function replaceLink(event: H3Event, link: EditLink): Promise<LinkR
   return buildLinkResponse(event, newLink)
 }
 
-export async function removeLink(event: H3Event, slug: string): Promise<void> {
+export async function removeLink(event: H3Event, slug: string, options?: { deleteAssets?: boolean }): Promise<void> {
   assertLinkWritesAllowed(event, 'delete')
-  await deleteLink(event, normalizeSlug(event, slug))
+  const normalizedSlug = normalizeSlug(event, slug)
+  if (!await deleteLink(event, normalizedSlug))
+    throw createError({ status: 404, statusText: 'Link not found' })
+  if (options?.deleteAssets)
+    await deleteLinkAssets([normalizedSlug, slug])
 }

@@ -16,6 +16,7 @@ import { parseURL } from 'ufo'
 import { runAnalytics } from '../database/analytics'
 import { lookupGeo } from '../services/geo'
 import { requestClientIp } from './client-ip'
+import { requestDomain } from './origin'
 
 function toBlobNumber(blob: string) {
   return +blob.replace(/\D/g, '')
@@ -37,6 +38,7 @@ export const blobsMap = {
   blob13: 'browserType',
   blob14: 'device',
   blob15: 'deviceType',
+  blob17: 'domain',
 } as const
 
 export const doublesMap = {
@@ -130,6 +132,7 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
     browserType: uaInfo?.browser?.type,
     device: uaInfo?.device?.model,
     deviceType: uaInfo?.device?.type,
+    domain: requestDomain(event),
     latitude: location?.latitude ?? undefined,
     longitude: location?.longitude ?? undefined,
   }

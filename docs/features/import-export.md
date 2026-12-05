@@ -35,6 +35,28 @@ In the dashboard, `NUXT_PUBLIC_IMPORT_BATCH_LIMIT` (default 50) controls client-
 - **Case conventions:** Imported custom short codes conform to the receiving instance's `NUXT_CASE_SENSITIVE` configuration.
 - **Protected passwords:** Exported protected password hashes from compatible Slite or Sink instances import seamlessly without requiring plaintext passwords. Masked placeholder strings from the dashboard UI are invalid and rejected.
 
+### Minimal JSON format (migrating from other shorteners)
+
+Slite accepts either its full export wrapper (`{ "links": [...] }`, where `version` is optional) or a plain JSON array of link objects. Each item only requires **`url`** and **`slug`** — `id`, `createdAt`, `updatedAt`, and all other fields are optional and filled automatically:
+
+```json
+[
+  { "url": "https://example.com/docs", "slug": "docs" },
+  {
+    "url": "https://example.com/launch",
+    "slug": "launch",
+    "comment": "Product launch campaign",
+    "tags": ["marketing", "2026"]
+  }
+]
+```
+
+Common optional fields per item: `domain`, `comment`, `tags` (string array, up to 10), `title`, `description`, `favicon`, `expiration` (Unix seconds), `createdAt` (Unix seconds), `updatedAt` (Unix seconds), `cloaking`, `redirectWithQuery`, `disableOg`, `unsafe`, `apple`, `google`, `geo`.
+
+To migrate from Shlink, Bitly, YOURLS, or any CSV/JSON export, paste your export into an AI assistant with a prompt like:
+
+> Convert this export into a JSON array for Slite import. Output only valid JSON: an array of objects where each object has required `url` (valid http/https URL) and `slug` (lowercase letters, digits, and single hyphens only, matching `^[a-z0-9]+(?:-[a-z0-9]+)*$`). Map optional notes/titles to `comment` or `title`, split tags into a lowercase string array `tags` (max 10), and convert timestamps to Unix seconds in `createdAt` / `expiration`. Omit any empty fields.
+
 ## Moving an existing instance
 
 When migrating to a new server or moving links from an existing deployment:

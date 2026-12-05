@@ -36,7 +36,7 @@ By default, cross-origin browser requests to `/api/**` are forbidden. For source
 - **`check`:** Probes target URLs from the server. Automatically blocks loopback and private subnets to prevent SSRF attacks.
 - **`verify`:** Validates your Bearer token and returns current session status.
 - **`location`:** Returns geographic coordinates and metadata resolved from the local GeoIP database.
-- **Image upload:** Multipart upload (`multipart/form-data`) requiring both `file` and the target link `slug`. Accepts JPEG, PNG, WebP, and GIF files up to 5 MB, persisting them locally to `/data/files/images`.
+- **Image upload:** Multipart upload (`multipart/form-data`) requiring `file` and the target link `slug`, plus optional `kind` (`image` default, or `favicon`). Preview images accept JPEG, PNG, WebP, and GIF files up to 5 MB; favicons accept PNG, JPEG, WebP, and ICO files up to 1 MB, persisting them locally to `/data/files/images`.
 
 ## Endpoint groups
 

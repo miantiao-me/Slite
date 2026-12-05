@@ -125,6 +125,19 @@ describe('/api/link/import', { concurrent: false }, () => {
     expect(data.successItems).toEqual([{ index: 0, ...importPayload.links[0] }])
   })
 
+  it('imports minimal plain link arrays and objects without version, normalizing domains', async () => {
+    const arrayItem = { ...createLinkPayload(), domain: 'https://Go.Example.com/' }
+    const arrayResponse = await postJson('/api/link/import', [arrayItem])
+    expect(arrayResponse.status).toBe(200)
+    expect(await arrayResponse.json()).toMatchObject({ success: 1, failed: 0 })
+    expect((await getStoredLink(arrayItem.slug))?.domain).toBe('go.example.com')
+
+    const objectItem = createLinkPayload()
+    const objectResponse = await postJson('/api/link/import', { links: [objectItem] })
+    expect(objectResponse.status).toBe(200)
+    expect(await objectResponse.json()).toMatchObject({ success: 1, failed: 0 })
+  })
+
   it('generates an id when an imported id is empty', async () => {
     const payload = { ...createLinkPayload(), id: '   ' }
     const response = await postJson('/api/link/import', { version: '1.0', links: [payload] })

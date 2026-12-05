@@ -72,7 +72,7 @@ describe('v0 flat-migration database upgrade', () => {
   it('starts without missing migrations and backfills all five records', () => {
     expect(v0Server.logs).not.toContain('do not match any local migration')
     const rows = readMigrationRows(v0Server.dataDir)
-    expect(LOCAL_MIGRATIONS).toHaveLength(7)
+    expect(LOCAL_MIGRATIONS).toHaveLength(8)
     expect(rows).toHaveLength(LOCAL_MIGRATIONS.length)
     expect(rows.slice(0, 5).map(row => row.name)).toEqual([
       '20260711151535_workable_killraven',

@@ -14,6 +14,14 @@ Leave the short code field empty to generate a random 6-character lowercase code
 - **Case sensitivity:** When `NUXT_CASE_SENSITIVE=true`, custom short codes preserve case distinctions (`Docs` and `docs` are separate links). Auto-generated codes remain lowercase.
 - **Tags:** Group links with tags. Tags are automatically converted to lowercase. Each link supports up to 10 tags, 1–32 characters each.
 
+## Multiple domains
+
+Point multiple domains at the same Slite deployment in your reverse proxy, then list them in `NUXT_PUBLIC_DOMAINS` (comma-separated, for example `go.example.com,s.example.com`). When running behind a reverse proxy that forwards `X-Forwarded-Host`, enable `NUXT_TRUST_PROXY=true` so Slite resolves the incoming host accurately.
+
+- **Optional domain binding:** Leave a link's `domain` unset so it resolves on every attached domain, or assign a specific domain so requests on other hosts return 404 (or `NUXT_NOT_FOUND_REDIRECT`).
+- **Global unique slugs:** Short codes remain unique across the deployment, so links stay portable across domains without URL conflicts.
+- **Per-domain filtering & analytics:** Every visit records the request host in DuckDB, letting you filter links, analytics, and realtime traffic by domain and break down visits by domain.
+
 ## Expiration and preview mode
 
 Set an expiration timestamp to deactivate a short link automatically after a specific date and time. Expired links stop redirecting. The import API deliberately permits expired records to preserve historical archives.
@@ -48,11 +56,13 @@ Deliver targeted experiences based on visitor context:
 
 ## Social previews (OpenGraph), bot detection, and cloaking
 
-Customize social preview metadata (OpenGraph title, description, and image) so links render rich cards when shared on platforms like Slack, Twitter/X, Discord, and Telegram.
+Customize social preview metadata (OpenGraph title, description, image, and favicon) so links render rich cards when shared on platforms like Slack, Twitter/X, Discord, and Telegram, or display a custom tab icon on pages rendered by Slite (cloaked links, password prompts, and unsafe warning pages).
 
-Uploaded preview images (JPEG, PNG, WebP, GIF, up to 5 MB) are written to local persistent storage under `/data/files/images` via the unstorage filesystem driver.
+Uploaded preview images (JPEG, PNG, WebP, GIF, up to 5 MB) and favicons (PNG, JPEG, WebP, ICO, up to 1 MB) are written to local persistent storage under `/data/files/images/<slug>/` via the unstorage filesystem driver. Uploaded images are **retained by default** when a link is edited, deleted, or abandoned in the form, so backups and external references are not broken unexpectedly. When deleting a link, you can opt in to delete all uploaded images under that slug (`deleteAssets: true` in the API or the checkbox in the delete dialog).
 
 When social media crawlers request a link with preview metadata configured, Slite returns an HTML page containing OpenGraph metadata tags instead of redirecting immediately.
+
+If you want to prevent social apps from unfurling preview cards or images when a short link is shared, set `NUXT_DISABLE_OG=true` globally or override **Social Preview (OpenGraph)** per link (`disableOg: true` / `false` in the API). When disabled, social preview bots receive a minimal `noindex` page without OpenGraph metadata or the destination URL, while regular browsers redirect normally.
 
 ::: warning Cloaking is not a privacy boundary
 Cloaking embeds the destination website in a full-viewport iframe while the browser address bar displays the short link. Browsers and network inspectors still make direct connections to the target host. Websites that forbid embedding (using `X-Frame-Options` or `Content-Security-Policy`), as well as most authentication and payment flows, will refuse to load in cloaked mode.

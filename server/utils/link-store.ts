@@ -31,8 +31,8 @@ export function normalizeSlug(event: H3Event, slug: string): string {
   return useRuntimeConfig(event).caseSensitive ? slug : slug.toLowerCase()
 }
 
-export function buildShortLink(event: H3Event, slug: string): string {
-  return `${requestOrigin(event)}/${slug}`
+export function buildShortLink(event: H3Event, slug: string, domain?: string): string {
+  return domain ? `${requestProtocol(event)}://${domain}/${slug}` : `${requestOrigin(event)}/${slug}`
 }
 
 export async function getLink(event: H3Event, slug: string): Promise<Link | null> {
@@ -90,9 +90,9 @@ export async function updateLink(event: H3Event, link: Link, expected?: Expected
   return updated
 }
 
-export async function deleteLink(event: H3Event, slug: string): Promise<void> {
+export async function deleteLink(event: H3Event, slug: string): Promise<boolean> {
   try {
-    sqliteDeleteLink(event, slug)
+    return sqliteDeleteLink(event, slug)
   }
   finally {
     invalidateCachedLink(slug)

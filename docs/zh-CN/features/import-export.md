@@ -35,6 +35,28 @@ Authorization: Bearer YOUR_SITE_TOKEN
 - **大小写规范：** 导入的自定义短链码遵循目标实例的 `NUXT_CASE_SENSITIVE` 大小写规则。
 - **受保护密码：** 从兼容的 Slite 或 Sink 导出的受保护密码哈希可直接导入生效，无需知晓原始明文。仪表盘界面中脱敏展示的占位符不是合法密码，会被校验拒绝。
 
+### 极简 JSON 格式（从其他短链服务迁移）
+
+Slite 同时支持完整导出包裹结构（`{ "links": [...] }`，`version` 可省略）或纯链接对象数组。每条记录仅需包含 **`url`** 与 **`slug`** 两个必填字段——`id`、`createdAt`、`updatedAt` 及其他字段均为可选，缺失时会自动补全：
+
+```json
+[
+  { "url": "https://example.com/docs", "slug": "docs" },
+  {
+    "url": "https://example.com/launch",
+    "slug": "launch",
+    "comment": "产品发布活动",
+    "tags": ["marketing", "2026"]
+  }
+]
+```
+
+每条记录常用的可选字段：`domain`、`comment`、`tags`（字符串数组，最多 10 项）、`title`、`description`、`favicon`、`expiration`（Unix 秒）、`createdAt`（Unix 秒）、`updatedAt`（Unix 秒）、`cloaking`、`redirectWithQuery`、`disableOg`、`unsafe`、`apple`、`google`、`geo`。
+
+若需从 Shlink、Bitly、YOURLS 或任意 CSV/JSON 导出迁移，可将导出内容交给 AI 助手并使用如下提示词转换：
+
+> 将这份导出数据转换为可供 Slite 导入的 JSON 数组。仅输出合法 JSON：数组中的每个对象必须包含 `url`（合法 http/https URL）和 `slug`（仅含小写字母、数字和单个连字符，匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*$`）。将可选备注或标题映射为 `comment` 或 `title`，将标签拆分为小写字符串数组 `tags`（最多 10 个），并将时间戳转换为 Unix 秒填入 `createdAt` / `expiration`。省略所有空字段。
+
 ## 迁移已有实例
 
 跨服务器迁移或从旧实例迁入短链接时：

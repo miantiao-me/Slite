@@ -34,6 +34,8 @@ export default eventHandler((event) => {
     })
   }
 
+  const { disableOg, redirectWithQuery } = useRuntimeConfig(event)
+
   return {
     name: 'Slite',
     url: requestOrigin(event),
@@ -42,5 +44,8 @@ export default eventHandler((event) => {
     userEmail,
     // Kept for Sink API compatibility; Slite has no Cloudflare Access.
     accessEnabled: false,
+    isAdmin: true,
+    disableOg: Boolean(disableOg),
+    redirectWithQuery: Boolean(redirectWithQuery),
   }
 })
