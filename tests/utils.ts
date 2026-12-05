@@ -1,7 +1,13 @@
 import type { Link } from '../shared/schemas/link'
 import { join } from 'node:path'
 import { expect } from 'vitest'
-import { LINK_PASSWORD_HASH_PREFIX, LINK_PASSWORD_MASK_PREFIX } from '../shared/utils/link-password'
+import {
+  LINK_PASSWORD_HASH_PREFIX,
+  LINK_PASSWORD_MASK_FALLBACK,
+  LINK_PASSWORD_MASK_PREFIX,
+  LINK_PASSWORD_MIN_TAIL_LENGTH,
+  LINK_PASSWORD_NO_TAIL_MARKER,
+} from '../shared/utils/link-password'
 import { TestServer } from './helpers/server'
 
 export const server = new TestServer()
@@ -86,7 +92,13 @@ export async function setStoredLinkEffectiveExpiration(slug: string, effectiveEx
 export function expectMaskedPassword(password: string | undefined, plainText: string) {
   expect(password).toBeDefined()
   expect(password?.startsWith(LINK_PASSWORD_MASK_PREFIX), password).toBe(true)
-  expect(password).toContain(plainText.slice(-3))
+  if ([...plainText].length >= LINK_PASSWORD_MIN_TAIL_LENGTH) {
+    expect(password).toBe(`${LINK_PASSWORD_MASK_PREFIX}•••${[...plainText].slice(-3).join('')}`)
+  }
+  else {
+    expect(password).toBe(`${LINK_PASSWORD_MASK_PREFIX}${LINK_PASSWORD_MASK_FALLBACK}`)
+    expect(password).not.toContain(plainText)
+  }
   expect(password).not.toBe(plainText)
   expect(password?.startsWith(LINK_PASSWORD_HASH_PREFIX)).toBe(false)
 }
@@ -95,6 +107,8 @@ export async function expectStoredHashedPassword(slug: string, plainText: string
   const storedLink = await getStoredLink(slug)
   expect(storedLink?.password?.startsWith(LINK_PASSWORD_HASH_PREFIX), storedLink?.password).toBe(true)
   expect(storedLink?.password).not.toBe(plainText)
+  if ([...plainText].length < LINK_PASSWORD_MIN_TAIL_LENGTH)
+    expect(storedLink?.password?.endsWith(`:${LINK_PASSWORD_NO_TAIL_MARKER}`), storedLink?.password).toBe(true)
 }
 
 // 1x1 transparent PNG for testing
