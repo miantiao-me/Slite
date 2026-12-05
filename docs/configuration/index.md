@@ -28,6 +28,12 @@ Set `NUXT_EXPIRED_LINK_RETENTION_DAYS=30` to permanently delete links once they 
 
 Cleanup runs every 24 hours after storage initialization, independently of automatic backups. The process must remain running for the scheduled interval. Active and permanent links are preserved; existing backups are unchanged.
 
+### Access log retention
+
+Set `NUXT_ANALYTICS_RETENTION` to prune old DuckDB access events and keep `/data/analytics.duckdb` bounded over time (for example `30d`, `6m`, or `1y`). Unset or empty keeps all access logs indefinitely. Accepted units are days (`d`, `day`, `days`, up to `36500`), months (`m`, `mo`, `month`, `months`, up to `1200`), and years (`y`, `yr`, `year`, `years`, up to `100`) with a positive integer count. Invalid values skip cleanup and log a warning.
+
+When enabled, cleanup runs once after DuckDB initializes at startup and every 24 hours thereafter, issuing a `CHECKPOINT` whenever rows are deleted so freed blocks are reused by subsequent events.
+
 ## Optional AI
 
 AI capabilities are completely disabled until **both** `NUXT_AI_BASE_URL` and `NUXT_AI_MODEL` are set. While unset, AI endpoints return HTTP `501` without making external requests. See [Optional AI](/features/ai).
@@ -77,6 +83,7 @@ Settings applied at the frontend / UI level:
 | `NUXT_IMPORT_REQUEST_LIMIT`   | `100`   | Maximum number of links accepted in a single `POST /api/link/import` request.                                              |
 | `NUXT_LIST_QUERY_LIMIT`       | `500`   | Maximum number of records returned in dashboard list queries.                                                              |
 | `NUXT_DISABLE_BOT_ACCESS_LOG` | `false` | `true` drops detected bot traffic from DuckDB analytics and click webhook events.                                          |
+| `NUXT_ANALYTICS_RETENTION`    | Empty   | Optional retention window for DuckDB access logs (e.g. `30d`, `6m`, `1y`). Empty keeps all events indefinitely.            |
 | `NUXT_API_CORS`               | `false` | Build-time option: `true` enables CORS on `/api/**` for source builds and `nuxt dev`. Baked into build output.             |
 
 ## Security and storage best practices

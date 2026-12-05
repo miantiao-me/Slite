@@ -18,7 +18,7 @@ Every short-link access event captures the following dimensions:
 ::: warning Privacy and data retention
 Because Slite records full IP addresses, treat `/data/analytics.duckdb` as containing personal data.
 
-Slite currently does not enforce automated time-based data pruning. Events remain in the database until the file is archived, replaced, or deleted. Operators should establish and communicate retention and notice policies appropriate for their regulatory environment.
+By default, events remain in `/data/analytics.duckdb` indefinitely. Set `NUXT_ANALYTICS_RETENTION` (for example `30d`, `6m`, or `1y`) to automatically prune older access events on startup and every 24 hours; see [Access log retention](/configuration/#access-log-retention). Operators should establish and communicate retention and notice policies appropriate for their regulatory environment.
 :::
 
 To exclude automated crawlers and bots from visit counts and [click webhooks](/configuration/webhooks), set `NUXT_DISABLE_BOT_ACCESS_LOG=true`.

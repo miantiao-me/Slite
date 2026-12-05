@@ -76,6 +76,7 @@ docker compose start        # restart after the backup
 - Keep custom host data directories outside the Docker build context or exclude the entire directory in `.dockerignore`; database filename exclusions do not protect uploaded files and backups.
 - Application backups are link JSON exports, not full snapshots, and exclude the process-local link cache. A complete backup requires stopping the process and copying all of `/data`; preserve configuration and secrets separately. The link cache rebuilds automatically and does not need restoring.
 - Automatic link backups run daily by default and retain the latest 30 automatic backups; manual backups are never removed by automatic retention. Set `NUXT_DISABLE_AUTO_BACKUP=true` to disable the schedule.
+- DuckDB access logs are retained indefinitely by default. Setting `NUXT_ANALYTICS_RETENTION` (`<positive-int><d|m|y>`, e.g. `30d`, `6m`, `1y`) deletes expired events on startup and every 24 hours, running `CHECKPOINT` after deletions so freed blocks are reused.
 
 ## Testing
 

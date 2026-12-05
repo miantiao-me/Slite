@@ -28,6 +28,12 @@ Set `NUXT_EXPIRED_LINK_RETENTION_DAYS=30` to permanently delete links once they 
 
 Cleanup runs every 24 hours after storage initialization, independently of automatic backups. The process must remain running for the scheduled interval. Active and permanent links are preserved; existing backups are unchanged.
 
+### 访问日志保留时间
+
+设置 `NUXT_ANALYTICS_RETENTION` 可自动清理超期的 DuckDB 访问日志，防止 `/data/analytics.duckdb` 体积无限增长（例如 `30d`、`6m` 或 `1y`）。默认留空不清理，永久保留所有访问事件。支持正整数加单位：日（`d`、`day`、`days`，上限 `36500`）、月（`m`、`mo`、`month`、`months`，上限 `1200`）、年（`y`、`yr`、`year`、`years`，上限 `100`）。非法配置会输出警告日志并跳过清理。
+
+启用后，系统会在启动完成 DuckDB 初始化后立即执行一次清理，此后每 24 小时定时执行，并在删除记录后执行 `CHECKPOINT`，使释放的数据块可供后续新事件复用。
+
 ## 可选 AI 功能
 
 在**同时**配置 `NUXT_AI_BASE_URL` 与 `NUXT_AI_MODEL` 之前，AI 功能完全处于停用状态。未配置时相关接口直接返回 HTTP `501`，且不发起任何外部请求。详见[可选 AI 支持](/zh-CN/features/ai)。
@@ -77,6 +83,7 @@ Cleanup runs every 24 hours after storage initialization, independently of autom
 | `NUXT_IMPORT_REQUEST_LIMIT`   | `100`   | `POST /api/link/import` 单次请求允许提交的最大链接数量。                                            |
 | `NUXT_LIST_QUERY_LIMIT`       | `500`   | 仪表盘列表查询返回的最大记录条数。                                                                  |
 | `NUXT_DISABLE_BOT_ACCESS_LOG` | `false` | 设为 `true` 时从 DuckDB 访问分析统计与 Webhook 投递中剔除检测到的爬虫与机器人流量。                 |
+| `NUXT_ANALYTICS_RETENTION`    | 空      | DuckDB 访问日志保留时长（如 `30d`、`6m`、`1y`）；默认留空不自动清理。                               |
 | `NUXT_API_CORS`               | `false` | 仅源码构建选项：设为 `true` 在源码构建与 `nuxt dev` 下启用 `/api/**` 的跨域访问。发布镜像已固化。   |
 
 ## 安全与存储注意事项

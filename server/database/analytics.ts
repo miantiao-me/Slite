@@ -91,9 +91,31 @@ export function closeAnalytics(): Promise<void> {
   })
 }
 
+export type AnalyticsRetentionUnit = 'day' | 'month' | 'year'
+
+const retentionIntervalFunctions: Record<AnalyticsRetentionUnit, string> = {
+  day: 'to_days',
+  month: 'to_months',
+  year: 'to_years',
+}
+
 export function runAnalytics(sql: string, parameters: DuckDBValue[] = []): Promise<void> {
   return serialize(async () => {
     await requireConnection().run(sql, parameters)
+  })
+}
+
+export function deleteExpiredAnalyticsEvents(nowSeconds: number, amount: number, unit: AnalyticsRetentionUnit): Promise<number> {
+  return serialize(async () => {
+    const client = requireConnection()
+    const intervalFn = retentionIntervalFunctions[unit]
+    const result = await client.run(
+      `DELETE FROM access_events WHERE timestamp < to_timestamp(?) - ${intervalFn}(?)`,
+      [nowSeconds, amount],
+    )
+    if (result.rowsChanged > 0)
+      await client.run('CHECKPOINT')
+    return result.rowsChanged
   })
 }
 

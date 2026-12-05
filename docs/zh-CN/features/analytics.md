@@ -18,7 +18,7 @@ Slite 内置基于 [DuckDB](https://duckdb.org/) 的本地访问分析引擎。�
 ::: warning 个人数据隐私与留存政策
 由于 Slite 完整记录了客户端 IP 地址，请将 `/data/analytics.duckdb` 视为包含个人数据的文件妥善保管。
 
-Slite 当前未内置按时间自动清理历史分析数据的机制。访问事件会一直保留在该文件中，直到文件被手动归档、替换或删除。运维人员应根据自身适用的合规要求制定并公示数据留存和用户告知政策。
+默认情况下，访问事件会一直在 `/data/analytics.duckdb` 中永久保留。如需限制数据库体积并按期清理历史日志，可设置 `NUXT_ANALYTICS_RETENTION`（如 `30d`、`6m` 或 `1y`），在启动时及每 24 小时自动清理超期事件，详见[访问日志保留时间](/zh-CN/configuration/#访问日志保留时间)。运维人员应根据自身适用的合规要求制定并公示数据留存和用户告知政策。
 :::
 
 如需从访问统计与[点击 Webhook](/zh-CN/configuration/webhooks) 中剔除爬虫与机器人流量，请设置 `NUXT_DISABLE_BOT_ACCESS_LOG=true`。

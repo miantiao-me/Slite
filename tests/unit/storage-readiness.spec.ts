@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   closeLinkCache: vi.fn(),
   initializeAnalytics: vi.fn(),
   closeAnalytics: vi.fn(),
+  deleteExpiredAnalyticsEvents: vi.fn(async () => 0),
   startAutomaticBackups: vi.fn(),
   stopAutomaticBackups: vi.fn(),
   drainWebhookDeliveries: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock('../../server/database/sqlite', () => ({
 vi.mock('../../server/database/analytics', () => ({
   initializeAnalytics: mocks.initializeAnalytics,
   closeAnalytics: mocks.closeAnalytics,
+  deleteExpiredAnalyticsEvents: mocks.deleteExpiredAnalyticsEvents,
 }))
 vi.mock('../../server/services/link-store/cache', () => ({
   initializeLinkCache: mocks.initializeLinkCache,
@@ -154,7 +156,7 @@ describe('storage readiness', () => {
     mocks.initializeLinkCache.mockResolvedValue(undefined)
     mocks.initializeAnalytics.mockRejectedValueOnce(new Error('duckdb unavailable'))
 
-    const hooks = await loadPlugin()
+    const hooks = await loadPlugin({ siteToken: 'test-token', dataDir: '/unused-mocked-data', analyticsRetention: '30d' })
     await hooks.request[0]!({ handled: false })
     await hooks.request[0]!({ handled: false })
 
@@ -164,6 +166,7 @@ describe('storage readiness', () => {
     expect(mocks.createError).not.toHaveBeenCalled()
     expect(mocks.sendError).not.toHaveBeenCalled()
     expect(mocks.startAutomaticBackups).toHaveBeenCalledOnce()
+    expect(mocks.deleteExpiredAnalyticsEvents).not.toHaveBeenCalled()
     // The healthy core must stay open for the lifetime of the process.
     expect(mocks.closeLinkCache).not.toHaveBeenCalled()
     expect(mocks.closeAnalytics).not.toHaveBeenCalled()
@@ -340,6 +343,7 @@ describe('analytics connection lifecycle', () => {
 
     await expect(analytics.queryAnalytics('select 1')).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
     await expect(analytics.runAnalytics('select 1')).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
+    await expect(analytics.deleteExpiredAnalyticsEvents(1_800_000_000, 30, 'day')).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
     expect(duckdb.create).not.toHaveBeenCalled()
   })
 

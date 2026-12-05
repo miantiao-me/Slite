@@ -137,6 +137,8 @@ The link cache uses the unstorage memory driver: it lives only in the running pr
 
 Automatic link backups run every 24 hours after process startup and retain the latest 30 automatic backups; manual backups are never removed by automatic retention. Set `NUXT_DISABLE_AUTO_BACKUP=true` to disable the schedule.
 
+Analytics access logs in `/data/analytics.duckdb` are retained indefinitely by default. Set `NUXT_ANALYTICS_RETENTION` (for example `30d`, `6m`, or `1y`) to automatically prune older access events on startup and every 24 hours.
+
 Link backups are **JSON exports, not complete snapshots**: they exclude the link cache, DuckDB analytics, and uploaded images. For a complete backup, stop the container (`docker compose stop`), copy the **entire `/data` directory**, including `slite.sqlite`, store configuration and secrets separately, then start it again (`docker compose start`). See [Backups and Restore](https://docs.slite.cool/features/backups).
 
 ## 🔌 API

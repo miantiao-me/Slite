@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   snapshot: vi.fn(),
   cleanup: vi.fn(() => 0),
+  analyticsCleanup: vi.fn(async () => 0),
   write: vi.fn(),
   closeDatabase: vi.fn(),
   closeAnalytics: vi.fn(),
@@ -17,7 +18,11 @@ vi.mock('../../server/utils/files', () => ({
 }))
 vi.mock('node:fs/promises', () => ({ readdir: vi.fn(async () => []), unlink: vi.fn() }))
 vi.mock('../../server/database/sqlite', () => ({ initializeDatabase: vi.fn(), closeDatabase: mocks.closeDatabase }))
-vi.mock('../../server/database/analytics', () => ({ initializeAnalytics: vi.fn(), closeAnalytics: mocks.closeAnalytics }))
+vi.mock('../../server/database/analytics', () => ({
+  initializeAnalytics: vi.fn(),
+  closeAnalytics: mocks.closeAnalytics,
+  deleteExpiredAnalyticsEvents: mocks.analyticsCleanup,
+}))
 vi.mock('../../server/services/link-store/cache', () => ({ initializeLinkCache: vi.fn(), closeLinkCache: mocks.closeLinkCache }))
 
 interface PluginHooks {
@@ -77,6 +82,50 @@ describe('automatic backup lifecycle', () => {
     await hooks.close[0]!()
     vi.advanceTimersByTime(86_400_000)
     expect(mocks.cleanup).toHaveBeenCalledOnce()
+  })
+
+  it('runs analytics cleanup on startup and daily, and waits for an in-progress run before closing DuckDB', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    const cleanupStarted = Promise.withResolvers<void>()
+    const releaseCleanup = Promise.withResolvers<void>()
+    const completed = vi.fn()
+
+    mocks.analyticsCleanup
+      .mockResolvedValueOnce(2)
+      .mockImplementationOnce(async () => {
+        cleanupStarted.resolve()
+        await releaseCleanup.promise
+        completed()
+        return 1
+      })
+
+    const hooks = await loadStoragePlugin({
+      siteToken: 'test-token',
+      dataDir: '/unused-mocked-data',
+      disableAutoBackup: true,
+      analyticsRetention: '30d',
+    })
+    expect(mocks.analyticsCleanup).toHaveBeenCalledTimes(1)
+
+    vi.advanceTimersByTime(86_400_000)
+    await cleanupStarted.promise
+    const closing = hooks.close[0]!()
+    try {
+      await Promise.resolve()
+      expect(mocks.closeAnalytics).not.toHaveBeenCalled()
+      expect(completed).not.toHaveBeenCalled()
+    }
+    finally {
+      releaseCleanup.resolve()
+      await closing
+    }
+    expect(completed).toHaveBeenCalledOnce()
+    expect(mocks.closeAnalytics).toHaveBeenCalledOnce()
+    expect(completed.mock.invocationCallOrder[0]).toBeLessThan(mocks.closeAnalytics.mock.invocationCallOrder[0]!)
+
+    vi.advanceTimersByTime(86_400_000)
+    expect(mocks.analyticsCleanup).toHaveBeenCalledTimes(2)
   })
 
   it('waits for an in-progress snapshot backup before closing SQLite', async () => {

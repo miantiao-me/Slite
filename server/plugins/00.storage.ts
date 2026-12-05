@@ -3,6 +3,7 @@ import { closeAnalytics, initializeAnalytics } from '../database/analytics'
 import { closeDatabase, initializeDatabase } from '../database/sqlite'
 import { closeGeo, initializeGeo } from '../services/geo'
 import { closeLinkCache, initializeLinkCache } from '../services/link-store/cache'
+import { startAutomaticAnalyticsCleanup, stopAutomaticAnalyticsCleanup } from '../utils/analytics-cleanup'
 import { startAutomaticLinkCleanup, stopAutomaticLinkCleanup } from '../utils/link-cleanup'
 
 // Nitro invokes plugins without awaiting them, so startup state is tracked with
@@ -63,6 +64,7 @@ export default defineNitroPlugin((nitroApp) => {
       await ready
       try {
         stopAutomaticLinkCleanup()
+        await stopAutomaticAnalyticsCleanup()
         await stopAutomaticBackups()
         await drainWebhookDeliveries()
       }
@@ -108,8 +110,10 @@ export default defineNitroPlugin((nitroApp) => {
     // SQLite is ready, so requests stay healthy from here on. The link cache
     // and GeoIP lookups are optional and already fail open.
     initializeLinkCache()
+    let analyticsReady = false
     try {
       await initializeAnalytics(config.dataDir)
+      analyticsReady = true
     }
     catch (error) {
       // DuckDB backs analytics only: links, redirects, and the dashboard stay
@@ -118,11 +122,14 @@ export default defineNitroPlugin((nitroApp) => {
     }
     await initializeGeo(config)
 
-    // Backups start only after the required store is ready, and before readiness
-    // settles so a concurrent shutdown always observes and stops the timer.
-    // A failed SQLite initialization never reaches this point: an unhealthy
-    // process must not lazily reopen SQLite when the schedule fires.
+    // Backups and cleanup start only after their backing stores are ready, and
+    // before readiness settles so a concurrent shutdown always observes and
+    // stops the timers. A failed SQLite initialization never reaches this
+    // point: an unhealthy process must not lazily reopen SQLite when the
+    // schedule fires.
     startAutomaticLinkCleanup(config.expiredLinkRetentionDays)
+    if (analyticsReady)
+      startAutomaticAnalyticsCleanup(config.analyticsRetention)
     if (!config.disableAutoBackup)
       startAutomaticBackups()
     settleReady()
