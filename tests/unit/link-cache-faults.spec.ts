@@ -65,7 +65,7 @@ describe('link cache failures fall back to real SQLite', () => {
     const database = await import('../../server/database/sqlite')
     const caching = await import('../../server/services/link-store/cache')
     const store = await import('../../server/utils/link-store')
-    const event = {} as H3Event
+    const event = { context: { authMethod: 'site-token', userID: 'root' } } as unknown as H3Event
     const link: Link = { id: 'fault-id', slug: 'fault-slug', url: 'https://example.com', createdAt: 1, updatedAt: 1, tags: ['original'] }
     try {
       database.initializeDatabase(directory)

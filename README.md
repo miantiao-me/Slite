@@ -30,6 +30,7 @@
 - **📊 Near-real-time Analytics:** Display a live 3D globe and event logs using 10-second analytics polling and client-side replay, not SSE or WebSocket.
 - **🔲 QR Code:** Generate QR codes for your short links.
 - **📦 Import/Export:** Transfer links via JSON and export access analytics via CSV.
+- **🔐 Multi-Account & JWT Gateway Auth:** Optionally authenticate users behind any standard JWT/OIDC gateway (Cloudflare Access, Authentik, Pomerium, OAuth2-Proxy) with per-user link and analytics isolation.
 - **🌍 Multi-language:** Full i18n support for dashboard and redirect pages.
 
 > [!TIP]
@@ -95,16 +96,18 @@ For public deployments, put a TLS reverse proxy in front of Slite and keep `NUXT
 
 Copy `.env.example` to `.env` and restart the process after changing runtime configuration. Key variables:
 
-| Variable                   | Default | Purpose                                                                                                         |
-| -------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `NUXT_SITE_TOKEN`          | empty   | Dashboard/API token; at least 8 characters without whitespace when set; unset keeps administration inaccessible |
-| `NUXT_DATA_DIR`            | `/data` | Writable local persistent directory                                                                             |
-| `NUXT_TRUST_PROXY`         | `false` | Trust forwarded client information only behind a controlled proxy                                               |
-| `NUXT_GEOIP_PATH`          | empty   | Optional MMDB override with priority over the bundled database                                                  |
-| `NUXT_DISABLE_AUTO_BACKUP` | `false` | Set to `true` to stop the automatic link backup (runs every 24 hours after startup)                             |
-| `NUXT_AI_BASE_URL`         | empty   | OpenAI-compatible API base URL; required with the model to enable AI                                            |
-| `NUXT_AI_MODEL`            | empty   | Model identifier required with the base URL to enable AI                                                        |
-| `NUXT_AI_API_KEY`          | empty   | AI provider key; may stay empty when the provider does not require one                                          |
+| Variable                   | Default | Purpose                                                                                                   |
+| -------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `NUXT_SITE_TOKEN`          | empty   | Dashboard/API token; at least 8 characters without whitespace when set; unset disables static bearer auth |
+| `NUXT_AUTH_MODE`           | `token` | `token` (site token only) or `jwt` (gateway JWT auth + per-user link isolation; see docs)                 |
+| `NUXT_ADMIN_EMAILS`        | empty   | Comma-separated emails treated as administrators when `NUXT_AUTH_MODE=jwt`                                |
+| `NUXT_DATA_DIR`            | `/data` | Writable local persistent directory                                                                       |
+| `NUXT_TRUST_PROXY`         | `false` | Trust forwarded client information only behind a controlled proxy                                         |
+| `NUXT_GEOIP_PATH`          | empty   | Optional MMDB override with priority over the bundled database                                            |
+| `NUXT_DISABLE_AUTO_BACKUP` | `false` | Set to `true` to stop the automatic link backup (runs every 24 hours after startup)                       |
+| `NUXT_AI_BASE_URL`         | empty   | OpenAI-compatible API base URL; required with the model to enable AI                                      |
+| `NUXT_AI_MODEL`            | empty   | Model identifier required with the base URL to enable AI                                                  |
+| `NUXT_AI_API_KEY`          | empty   | AI provider key; may stay empty when the provider does not require one                                    |
 
 The full reference, including webhook and redirect options, lives in [Configuration](https://docs.slite.cool/configuration/).
 

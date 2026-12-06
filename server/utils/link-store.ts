@@ -3,13 +3,22 @@ import type { Link } from '#shared/schemas/link'
 import type { ExpectedLinkVersion } from '../services/link-store/sqlite'
 import { getCachedLink, invalidateCachedLink, putCachedLink } from '../services/link-store/cache'
 import { sqliteDeleteExpiredLinks } from '../services/link-store/cleanup'
-import { sqliteCreateLink, sqliteCreateLinks, sqliteDeleteLink, sqliteGetActiveLink, sqliteUpdateLink } from '../services/link-store/sqlite'
+import {
+  sqliteCreateLink,
+  sqliteCreateLinks,
+  sqliteDeleteLink,
+  sqliteGetActiveLink,
+  sqliteSetLinkOwner,
+  sqliteUpdateLink,
+} from '../services/link-store/sqlite'
 
 export {
   sqliteCountLinks as countLinks,
   sqliteGetAnyLink as getAnyAuthoritativeLink,
+  sqliteGetLinkOwner as getLinkOwner,
   sqliteGetLinkWithMetadata as getLinkWithMetadata,
   sqliteListLinks as listLinks,
+  sqliteListOwners as listOwners,
   sqliteListTags as listTags,
   sqliteSearchLinks as searchLinks,
   sqliteSnapshotAllLinks as snapshotAllAuthoritativeLinks,
@@ -41,12 +50,13 @@ export async function getLink(event: H3Event, slug: string): Promise<Link | null
     return cached.link
   const stored = sqliteGetActiveLink(event, slug)
   if (stored)
-    putCachedLink(slug, stored)
+    putCachedLink(slug, { link: stored.link, effectiveExpiresAt: stored.effectiveExpiresAt })
   return stored?.link ?? null
 }
 
-export async function getAuthoritativeLink(event: H3Event, slug: string): Promise<Link | null> {
-  return sqliteGetActiveLink(event, slug)?.link ?? null
+export async function getAuthoritativeLink(event: H3Event, slug: string): Promise<{ link: Link, ownerEmail: string | null } | null> {
+  const result = sqliteGetActiveLink(event, slug)
+  return result ? { link: result.link, ownerEmail: result.ownerEmail } : null
 }
 
 export async function createLink(event: H3Event, link: Link): Promise<boolean> {
@@ -88,6 +98,10 @@ export async function updateLink(event: H3Event, link: Link, expected?: Expected
   if (updated)
     invalidateCachedLink(link.slug)
   return updated
+}
+
+export async function setLinkOwner(event: H3Event, slug: string, ownerEmail: string | null): Promise<boolean> {
+  return await sqliteSetLinkOwner(event, slug, ownerEmail)
 }
 
 export async function deleteLink(event: H3Event, slug: string): Promise<boolean> {

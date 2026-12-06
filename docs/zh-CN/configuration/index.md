@@ -34,6 +34,25 @@ Cleanup runs every 24 hours after storage initialization, independently of autom
 
 启用后，系统会在启动完成 DuckDB 初始化后立即执行一次清理，此后每 24 小时定时执行，并在删除记录后执行 `CHECKPOINT`，使释放的数据块可供后续新事件复用。
 
+## JWT 网关身份认证
+
+设置 `NUXT_AUTH_MODE=jwt` 可接入标准 JWT / OIDC 身份网关（Cloudflare Access、Authentik、Pomerium、OAuth2-Proxy、Traefik/Envoy OIDC 等），并按登录邮箱自动隔离短链与统计数据。详见 [JWT 网关身份认证](/zh-CN/configuration/jwt-auth)。
+
+| 环境变量                      | 默认值                    | 用途                                                                                     |
+| ----------------------------- | ------------------------- | ---------------------------------------------------------------------------------------- |
+| `NUXT_AUTH_MODE`              | `token`                   | `token`（单管理员站点令牌模式）或 `jwt`（网关 JWT 认证 + 多账号隔离）。                  |
+| `NUXT_AUTH_JWT_HEADER`        | `Cf-Access-Jwt-Assertion` | 传递 JWT 的 HTTP 请求头名称（自动剥离 `Bearer ` 前缀）。                                 |
+| `NUXT_AUTH_JWT_COOKIE`        | 空                        | 可选：传递 JWT 的 Cookie 名称（如 `CF_Authorization`）。                                 |
+| `NUXT_AUTH_JWT_ISSUER`        | 空                        | 期望的 JWT `iss` 签发者（`jwt` 模式必填）。                                              |
+| `NUXT_AUTH_JWT_AUDIENCE`      | 空                        | 逗号分隔的期望 JWT `aud` 受众（`jwt` 模式必填）。                                        |
+| `NUXT_AUTH_JWT_JWKS_URL`      | 空                        | 用于非对称验签的 HTTP(S) JWKS 地址（`jwt` 模式必填）。                                   |
+| `NUXT_AUTH_JWT_ALGORITHMS`    | `RS256`                   | 逗号分隔的非对称签名算法（`RS256/384/512`、`PS256/384/512`、`ES256/384/512`、`EdDSA`）。 |
+| `NUXT_AUTH_JWT_USER_CLAIM`    | `sub`                     | 提取 `userID` 的顶层 Claim 名称。                                                        |
+| `NUXT_AUTH_JWT_EMAIL_CLAIM`   | `email`                   | 提取 `userEmail`（用于归属隔离）的顶层 Claim 名称。                                      |
+| `NUXT_AUTH_JWT_SERVICE_CLAIM` | 空                        | 可选：机器服务令牌标识 Claim，命中无邮箱令牌时赋予管理员权限。                           |
+| `NUXT_AUTH_JWT_LOGOUT_URL`    | 空                        | 可选：网关退出登录路径或 HTTP(S) URL。                                                   |
+| `NUXT_ADMIN_EMAILS`           | 空                        | `jwt` 模式下逗号分隔的管理员邮箱列表。                                                   |
+
 ## 可选 AI 功能
 
 在**同时**配置 `NUXT_AI_BASE_URL` 与 `NUXT_AI_MODEL` 之前，AI 功能完全处于停用状态。未配置时相关接口直接返回 HTTP `501`，且不发起任何外部请求。详见[可选 AI 支持](/zh-CN/features/ai)。

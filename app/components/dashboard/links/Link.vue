@@ -8,6 +8,13 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { isAdmin, accessEnabled } = useAuthSession()
+const showOwnerControls = computed(() => isAdmin.value && accessEnabled.value)
+const ownerLabel = computed(() => {
+  if (!showOwnerControls.value || !props.link.ownerEmail)
+    return undefined
+  return props.link.ownerEmail
+})
 
 const countersMap = inject(LINKS_COUNTERS_MAP_KEY)
 const counters = computed(() => countersMap?.value?.[props.link.id])
@@ -132,6 +139,14 @@ function handleTitleFocus(event: FocusEvent) {
               >
                 {{ $t('links.expired') }}
               </Badge>
+              <Badge
+                v-if="ownerLabel"
+                variant="outline"
+                class="ml-1 max-w-32 min-w-0 shrink-0 truncate"
+                :title="ownerLabel"
+              >
+                {{ ownerLabel }}
+              </Badge>
             </div>
 
             <p v-if="noteTitle" class="truncate text-sm text-muted-foreground">
@@ -153,6 +168,7 @@ function handleTitleFocus(event: FocusEvent) {
           :link="link"
           :short-link="shortLink"
           :icon="linkIcon"
+          :show-owner-controls="showOwnerControls"
         />
       </div>
       <p class="truncate text-sm" :title="link.url">

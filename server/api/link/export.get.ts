@@ -34,7 +34,7 @@ export default eventHandler(async (event) => {
   // Sink-compatible page size; the former NUXT_KV_BATCH_LIMIT config is not restored.
   const limit = 50
 
-  const list = await listLinks(event, { limit, cursor, status, backfillExpiration: true })
+  const list = await listLinks(event, { limit, cursor, status, backfillExpiration: true, includeOwner: false })
   const links: Link[] = []
   for (const link of list.links) {
     if (link) {

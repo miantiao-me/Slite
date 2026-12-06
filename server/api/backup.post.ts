@@ -5,7 +5,10 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async () => {
+export default eventHandler(async (event) => {
+  if (!isAdmin(event))
+    throw createError({ status: 403, statusText: 'Forbidden' })
+
   await backupLinksToDisk(true)
 
   return {

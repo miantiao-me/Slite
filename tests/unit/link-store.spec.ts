@@ -8,7 +8,7 @@ import { closeDatabase, initializeDatabase } from '../../server/database/sqlite'
 import { sqliteCreateLink, sqliteDeleteLink, sqliteGetAnyLink, sqliteSnapshotAllLinks, sqliteUpdateLink } from '../../server/services/link-store/sqlite'
 
 let directory = ''
-const event = {} as H3Event
+const event = { context: { authMethod: 'site-token', userID: 'root' } } as unknown as H3Event
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'slite-sqlite-test-'))

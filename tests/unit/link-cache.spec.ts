@@ -11,7 +11,7 @@ import * as sqlite from '../../server/services/link-store/sqlite'
 import { createLink, deleteLink, getLink, listTags, updateLink } from '../../server/utils/link-store'
 
 let directory = ''
-const event = {} as H3Event
+const event = { context: { authMethod: 'site-token', userID: 'root' } } as unknown as H3Event
 function fixture(): Link {
   return { id: crypto.randomUUID(), slug: crypto.randomUUID(), url: 'https://example.com/old', createdAt: 100, updatedAt: 100, tags: ['old'] }
 }

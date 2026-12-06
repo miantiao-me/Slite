@@ -58,6 +58,7 @@ export default defineConfig({
             ] },
             { text: 'Configuration', items: [
               { text: 'Environment Variables', link: '/configuration/' },
+              { text: 'JWT Authentication', link: '/configuration/jwt-auth' },
               { text: 'Webhooks', link: '/configuration/webhooks' },
             ] },
             { text: 'Features', items: [
@@ -115,6 +116,7 @@ export default defineConfig({
             ] },
             { text: '配置', items: [
               { text: '环境变量', link: '/zh-CN/configuration/' },
+              { text: 'JWT 网关认证', link: '/zh-CN/configuration/jwt-auth' },
               { text: 'Webhook', link: '/zh-CN/configuration/webhooks' },
             ] },
             { text: '功能', items: [

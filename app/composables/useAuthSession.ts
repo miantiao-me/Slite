@@ -6,6 +6,7 @@ export function useAuthSession() {
   const userID = useState<string | null>('user-id', () => null)
   const userEmail = useState<string | null>('user-email', () => null)
   const accessEnabled = useState('access-enabled', () => false)
+  const accessLogoutUrl = useState<string | null>('access-logout-url', () => null)
   const isAdmin = useState('is-admin', () => false)
   const disableOg = useState('default-disable-og', () => false)
   const redirectWithQuery = useState('default-redirect-with-query', () => false)
@@ -15,6 +16,7 @@ export function useAuthSession() {
     userID.value = response.userID
     userEmail.value = response.userEmail
     accessEnabled.value = response.accessEnabled
+    accessLogoutUrl.value = response.accessLogoutUrl ?? null
     isAdmin.value = response.isAdmin
     disableOg.value = response.disableOg
     redirectWithQuery.value = response.redirectWithQuery
@@ -25,6 +27,7 @@ export function useAuthSession() {
     userID.value = null
     userEmail.value = null
     accessEnabled.value = false
+    accessLogoutUrl.value = null
     isAdmin.value = false
     disableOg.value = false
     redirectWithQuery.value = false
@@ -35,6 +38,7 @@ export function useAuthSession() {
     userID: readonly(userID),
     userEmail: readonly(userEmail),
     accessEnabled: readonly(accessEnabled),
+    accessLogoutUrl: readonly(accessLogoutUrl),
     isAdmin: readonly(isAdmin),
     disableOg: readonly(disableOg),
     redirectWithQuery: readonly(redirectWithQuery),

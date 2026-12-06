@@ -108,20 +108,23 @@ export async function saveNewLink(event: H3Event, link: Link): Promise<LinkRespo
 export async function upsertLink(event: H3Event, link: Link): Promise<LinkResponse & { status: 'created' | 'existing' }> {
   await prepareIncomingLink(event, link)
 
-  const existingLink = await getAuthoritativeLink(event, link.slug)
-  if (existingLink)
-    return { ...buildLinkResponse(event, existingLink), status: 'existing' }
+  const existing = await getAuthoritativeLink(event, link.slug)
+  if (existing) {
+    if (!canAccessLink(event, existing))
+      throw createError({ status: 409, statusText: 'Link already exists' })
+    return { ...buildLinkResponse(event, existing.link), status: 'existing' }
+  }
 
   await hashNewLinkPassword(link)
   if (await createLink(event, link))
     return { ...buildLinkResponse(event, link), status: 'created' }
 
   // Another writer claimed the slug between the lookup and the insert.
-  const racedLink = await getAuthoritativeLink(event, link.slug)
-  if (!racedLink)
+  const raced = await getAuthoritativeLink(event, link.slug)
+  if (!raced || !canAccessLink(event, raced))
     throw createError({ status: 409, statusText: 'Link already exists' })
 
-  return { ...buildLinkResponse(event, racedLink), status: 'existing' }
+  return { ...buildLinkResponse(event, raced.link), status: 'existing' }
 }
 
 export async function replaceLink(event: H3Event, link: EditLink): Promise<LinkResponse> {

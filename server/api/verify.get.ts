@@ -35,6 +35,7 @@ export default eventHandler((event) => {
   }
 
   const { disableOg, redirectWithQuery } = useRuntimeConfig(event)
+  const accessLogoutUrl = getJwtLogoutUrl(event)
 
   return {
     name: 'Slite',
@@ -42,9 +43,9 @@ export default eventHandler((event) => {
     authMethod,
     userID,
     userEmail,
-    // Kept for Sink API compatibility; Slite has no Cloudflare Access.
-    accessEnabled: false,
-    isAdmin: true,
+    accessEnabled: isJwtAuthEnabled(event),
+    ...(accessLogoutUrl ? { accessLogoutUrl } : {}),
+    isAdmin: isAdmin(event),
     disableOg: Boolean(disableOg),
     redirectWithQuery: Boolean(redirectWithQuery),
   }

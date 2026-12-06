@@ -1,6 +1,11 @@
 import type { H3Event } from 'h3'
 import type { FilterQuery, Query } from '../../shared/schemas/query'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { links } from '../../server/database/schema'
+import { closeDatabase, initializeDatabase } from '../../server/database/sqlite'
 import {
   buildCountersQuery,
   buildEventsQuery,
@@ -13,7 +18,7 @@ import { compileAnalyticsQuery } from '../../server/utils/analytics-sql'
 
 vi.hoisted(() => {
   Object.assign(globalThis, {
-    useRuntimeConfig: () => ({ listQueryLimit: '500' }),
+    useRuntimeConfig: () => ({ listQueryLimit: '500', adminEmails: 'admin@example.com' }),
   })
 })
 
@@ -52,7 +57,7 @@ vi.mock('../../server/utils/access-log', async () => {
   }
 })
 
-const event = {} as H3Event
+const event = { context: { authMethod: 'site-token', userEmail: 'root@localhost' } } as unknown as H3Event
 const filters: FilterQuery = { slug: 'abc' }
 
 describe('analytics query builders', () => {
@@ -120,6 +125,35 @@ describe('analytics query builders', () => {
     ]) {
       expect(compiled.sql).toContain('from access_events')
       expect(compiled.sql).not.toContain('where')
+    }
+  })
+
+  it('scopes non-admin analytics to owned slugs and rejects foreign IDs with 404', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'slite-analytics-owner-'))
+    try {
+      const db = initializeDatabase(dir)
+      const emptyUserEvent = { context: { authMethod: 'access-user', userEmail: 'empty@example.com' } } as unknown as H3Event
+      const emptyCompiled = compileAnalyticsQuery(buildCountersQuery({}, emptyUserEvent))
+      expect(emptyCompiled.sql).toContain('1 = 0')
+      expect(emptyCompiled.sql).not.toContain('group by')
+
+      const now = Math.floor(Date.now() / 1000)
+      db.insert(links).values([
+        { slug: 'own-slug', id: 'shared-id', url: 'https://example.com', normalizedUrl: 'https://example.com', createdAt: now, updatedAt: now, ownerEmail: 'alice@example.com' },
+        { slug: 'other-slug', id: 'shared-id', url: 'https://example.com', normalizedUrl: 'https://example.com', createdAt: now, updatedAt: now, ownerEmail: 'bob@example.com' },
+        { slug: 'bob-only', id: 'bob-id', url: 'https://example.com', normalizedUrl: 'https://example.com', createdAt: now, updatedAt: now, ownerEmail: 'bob@example.com' },
+      ]).run()
+
+      const aliceEvent = { context: { authMethod: 'access-user', userEmail: 'alice@example.com' } } as unknown as H3Event
+      const scoped = compileAnalyticsQuery(buildCountersQuery({}, aliceEvent))
+      expect(scoped.sql).toContain('(index1 = ? and blob1 in (?))')
+      expect(scoped.parameters).toEqual(['', 'shared-id', 'own-slug'])
+
+      expect(() => buildCountersQuery({ id: 'bob-id' }, aliceEvent)).toThrow()
+    }
+    finally {
+      closeDatabase()
+      await rm(dir, { recursive: true, force: true })
     }
   })
 })

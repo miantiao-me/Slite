@@ -4,6 +4,7 @@ import { closeDatabase, initializeDatabase } from '../database/sqlite'
 import { closeGeo, initializeGeo } from '../services/geo'
 import { closeLinkCache, initializeLinkCache } from '../services/link-store/cache'
 import { startAutomaticAnalyticsCleanup, stopAutomaticAnalyticsCleanup } from '../utils/analytics-cleanup'
+import { validateJwtAuthConfig } from '../utils/jwt-auth'
 import { startAutomaticLinkCleanup, stopAutomaticLinkCleanup } from '../utils/link-cleanup'
 
 // Nitro invokes plugins without awaiting them, so startup state is tracked with
@@ -30,6 +31,8 @@ export default defineNitroPlugin((nitroApp) => {
 
   if (configuredSiteToken && configuredSiteToken.length < 8)
     throw new Error('NUXT_SITE_TOKEN must be at least 8 characters')
+
+  validateJwtAuthConfig(config)
 
   const { promise: ready, resolve: settleReady } = Promise.withResolvers<void>()
   let failed = false

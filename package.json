@@ -67,6 +67,7 @@
     "eslint-plugin-format": "^2.0.1",
     "h3": "^1.15.11",
     "intl-parse-accept-language": "^1.0.0",
+    "jose": "^6.2.3",
     "kysely": "0.29.3",
     "lint-staged": "^17.0.8",
     "lru-cache": "^11.5.2",

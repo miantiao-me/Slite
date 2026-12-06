@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue'
 import type { DashboardLink } from '@/types/dashboard-links'
-import { Copy, CopyCheck, Ellipsis, Eraser, Link as LinkIcon, QrCode, SquarePen } from '@lucide/vue'
+import { Copy, CopyCheck, Ellipsis, Eraser, Link as LinkIcon, QrCode, SquarePen, UserCog } from '@lucide/vue'
 import { useClipboard, useMediaQuery } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 
@@ -9,9 +9,10 @@ const props = defineProps<{
   link: DashboardLink
   shortLink: string
   icon: string
+  showOwnerControls: boolean
 }>()
 
-type LinkDialog = 'qr' | 'edit' | 'delete'
+type LinkDialog = 'qr' | 'edit' | 'delete' | 'owner'
 
 const { t } = useI18n()
 const isDesktop = useMediaQuery('(min-width: 640px)')
@@ -165,6 +166,14 @@ function handleDialogCloseAutoFocus(event: Event) {
                 {{ $t('common.edit') }}
               </DropdownMenuItem>
 
+              <DropdownMenuItem
+                v-if="showOwnerControls"
+                @select.prevent="openDialog('owner')"
+              >
+                <UserCog aria-hidden="true" />
+                {{ $t('links.owner.reassign') }}
+              </DropdownMenuItem>
+
               <DropdownMenuSeparator />
 
               <DropdownMenuItem
@@ -199,6 +208,13 @@ function handleDialogCloseAutoFocus(event: Event) {
     :open="openDialogName === 'delete'"
     :link="link"
     @update:open="updateDialog('delete', $event)"
+    @close-auto-focus="handleDialogCloseAutoFocus"
+  />
+  <DashboardLinksReassignOwnerModal
+    v-if="showOwnerControls"
+    :open="openDialogName === 'owner'"
+    :link="link"
+    @update:open="updateDialog('owner', $event)"
     @close-auto-focus="handleDialogCloseAutoFocus"
   />
 </template>

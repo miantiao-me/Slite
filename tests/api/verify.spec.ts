@@ -45,6 +45,16 @@ describe('site token startup validation', () => {
       await tokenless.dispose()
     }
   })
+
+  it('refuses to start when NUXT_AUTH_MODE=jwt is missing required settings', async () => {
+    const { code, logs } = await server.startExpectingFailure({
+      NUXT_AUTH_MODE: 'jwt',
+      NUXT_AUTH_JWT_ISSUER: '',
+    })
+
+    expect(code).not.toBe(0)
+    expect(logs).toContain('NUXT_AUTH_JWT_ISSUER is required when NUXT_AUTH_MODE=jwt')
+  })
 })
 
 describe('/api/verify', () => {

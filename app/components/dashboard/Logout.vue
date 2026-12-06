@@ -16,11 +16,25 @@ const slots = defineSlots<{
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-const { clearAuthSession } = useAuthSession()
+const { authMethod, accessEnabled, accessLogoutUrl, clearAuthSession } = useAuthSession()
 
 function logOut() {
+  const hasStoredSiteToken = Boolean(getAuthToken())
+  const method = authMethod.value || (hasStoredSiteToken ? 'site-token' : 'access-user')
+  const shouldLogoutGateway = accessEnabled.value && (method === 'access-user' || method === 'access-service' || !hasStoredSiteToken)
+  const logoutUrl = accessLogoutUrl.value
   removeAuthToken()
   clearAuthSession()
+
+  if (shouldLogoutGateway) {
+    if (logoutUrl) {
+      window.location.assign(logoutUrl)
+      return
+    }
+    navigateTo('/')
+    return
+  }
+
   navigateTo('/dashboard/login')
 }
 </script>

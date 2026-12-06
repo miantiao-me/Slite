@@ -7,6 +7,7 @@ export interface VerifyResponse {
   userID: string
   userEmail: string
   accessEnabled: boolean
+  accessLogoutUrl?: string
   isAdmin: boolean
   disableOg: boolean
   redirectWithQuery: boolean

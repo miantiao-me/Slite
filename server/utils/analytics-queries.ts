@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { FilterQuerySchema, QuerySchema } from '#shared/schemas/query'
 import { blobsMap, doublesMap, logsMap } from './access-log'
 import { createAnalyticsQuery } from './analytics-sql'
-import { buildAnalyticsFilter } from './query-filter'
+import { buildAnalyticsFilter, buildAnalyticsOwnerFilter } from './query-filter'
 import { getSafeTimezone } from './time'
 
 type MetricType = BlobsMap[keyof BlobsMap] | DoublesMap[keyof DoublesMap]
@@ -54,12 +54,15 @@ function distinctReferers(column: string): RawBuilder<number> {
   return sql<number>`COUNT(DISTINCT NULLIF(${sql.ref(column)}, ${''}))`
 }
 
-// The event argument mirrors Sink's signature; Slite's analytics run against a
-// fixed DuckDB access_events table instead of a runtime-configured dataset.
-function filteredQuery(query: FilterQuery, _event: H3Event) {
+function filteredQuery(query: FilterQuery, event: H3Event) {
   const filter = buildAnalyticsFilter(query)
-  const analyticsQuery = createAnalyticsQuery()
-  return filter ? analyticsQuery.where(filter) : analyticsQuery
+  const ownerFilter = buildAnalyticsOwnerFilter(event, query.id)
+  let analyticsQuery = createAnalyticsQuery()
+  if (filter)
+    analyticsQuery = analyticsQuery.where(filter)
+  if (ownerFilter)
+    analyticsQuery = analyticsQuery.where(ownerFilter)
+  return analyticsQuery
 }
 
 export function buildCountersQuery(query: FilterQuery, event: H3Event) {

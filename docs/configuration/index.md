@@ -34,6 +34,25 @@ Set `NUXT_ANALYTICS_RETENTION` to prune old DuckDB access events and keep `/data
 
 When enabled, cleanup runs once after DuckDB initializes at startup and every 24 hours thereafter, issuing a `CHECKPOINT` whenever rows are deleted so freed blocks are reused by subsequent events.
 
+## JWT gateway authentication
+
+Set `NUXT_AUTH_MODE=jwt` to authenticate users through a standard JWT or OIDC gateway (Cloudflare Access, Authentik, Pomerium, OAuth2-Proxy, Traefik/Envoy OIDC) and isolate links and analytics per user email. See [JWT Gateway Authentication](/configuration/jwt-auth).
+
+| Variable                      | Default                   | Purpose                                                                                             |
+| ----------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `NUXT_AUTH_MODE`              | `token`                   | `token` (single-admin site token) or `jwt` (gateway JWT + multi-user isolation).                    |
+| `NUXT_AUTH_JWT_HEADER`        | `Cf-Access-Jwt-Assertion` | Request header carrying the JWT (`Bearer ` prefix stripped automatically).                          |
+| `NUXT_AUTH_JWT_COOKIE`        | Empty                     | Optional cookie carrying the JWT (e.g. `CF_Authorization`).                                         |
+| `NUXT_AUTH_JWT_ISSUER`        | Empty                     | Expected JWT `iss` claim (required in `jwt` mode).                                                  |
+| `NUXT_AUTH_JWT_AUDIENCE`      | Empty                     | Comma-separated expected JWT `aud` values (required in `jwt` mode).                                 |
+| `NUXT_AUTH_JWT_JWKS_URL`      | Empty                     | HTTP(S) JWKS URL used to verify asymmetric signatures (required in `jwt` mode).                     |
+| `NUXT_AUTH_JWT_ALGORITHMS`    | `RS256`                   | Comma-separated asymmetric algorithms (`RS256/384/512`, `PS256/384/512`, `ES256/384/512`, `EdDSA`). |
+| `NUXT_AUTH_JWT_USER_CLAIM`    | `sub`                     | Top-level claim mapped to `userID`.                                                                 |
+| `NUXT_AUTH_JWT_EMAIL_CLAIM`   | `email`                   | Top-level claim mapped to `userEmail` for link ownership.                                           |
+| `NUXT_AUTH_JWT_SERVICE_CLAIM` | Empty                     | Optional claim identifying non-human service tokens granted `root` admin access.                    |
+| `NUXT_AUTH_JWT_LOGOUT_URL`    | Empty                     | Optional gateway logout path or HTTP(S) URL.                                                        |
+| `NUXT_ADMIN_EMAILS`           | Empty                     | Comma-separated emails granted full admin access in `jwt` mode.                                     |
+
 ## Optional AI
 
 AI capabilities are completely disabled until **both** `NUXT_AI_BASE_URL` and `NUXT_AI_MODEL` are set. While unset, AI endpoints return HTTP `501` without making external requests. See [Optional AI](/features/ai).
