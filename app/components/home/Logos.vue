@@ -20,7 +20,7 @@
           "
           alt="Nuxt.js"
           src="@/assets/images/nuxtjs.png"
-          fetchpriority="high"
+          loading="lazy"
           width="1256"
           height="632"
         >
@@ -28,7 +28,7 @@
           class="h-auto w-full min-w-0"
           alt="SQLite"
           src="@/assets/images/sqlite.png"
-          fetchpriority="high"
+          loading="lazy"
           width="1768"
           height="890"
         >
@@ -36,7 +36,7 @@
           class="h-auto w-full min-w-0"
           alt="DuckDB"
           src="@/assets/images/duckdb.png"
-          fetchpriority="high"
+          loading="lazy"
           width="1768"
           height="890"
         >

@@ -16,7 +16,7 @@ function handleFilterChange(type: string, value: string) {
 </script>
 
 <template>
-  <main
+  <div
     class="
       w-full
       lg:h-full lg:overflow-hidden
@@ -58,5 +58,5 @@ function handleFilterChange(type: string, value: string) {
     </Teleport>
 
     <DashboardRealtime />
-  </main>
+  </div>
 </template>
