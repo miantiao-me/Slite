@@ -28,7 +28,7 @@ export default defineConfig({
     hostname: siteUrl,
   },
   head: [
-    ['link', { rel: 'icon', href: 'https://sink.cool/favicon.ico', sizes: 'any' }],
+    ['link', { rel: 'icon', href: 'https://slite.cool/favicon.ico', sizes: 'any' }],
   ],
   locales: {
     'root': {
@@ -198,13 +198,13 @@ export default defineConfig({
       ['meta', { property: 'og:description', content: description }],
       ['meta', { property: 'og:url', content: canonical }],
       ['meta', { property: 'og:type', content: 'website' }],
-      ['meta', { property: 'og:image', content: 'https://sink.cool/banner.png' }],
+      ['meta', { property: 'og:image', content: 'https://slite.cool/banner.png' }],
       ['meta', { property: 'og:locale', content: locale }],
       ['meta', { property: 'og:locale:alternate', content: isChinese ? 'en_US' : 'zh_CN' }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: description }],
-      ['meta', { name: 'twitter:image', content: 'https://sink.cool/banner.png' }],
+      ['meta', { name: 'twitter:image', content: 'https://slite.cool/banner.png' }],
     ]
   },
 })

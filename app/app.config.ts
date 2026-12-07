@@ -1,6 +1,6 @@
 export default defineAppConfig({
   title: 'Slite',
-  documentation: 'https://github.com/miantiao-me/Slite#readme',
+  documentation: 'https://docs.slite.cool/',
   github: 'https://github.com/miantiao-me/Slite',
   coffee: 'https://slite.cool/coffee',
   twitter: 'https://slite.cool/x',

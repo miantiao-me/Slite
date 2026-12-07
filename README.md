@@ -40,6 +40,22 @@
 >
 > For professional / business needs (managed service, multi-user, SLA, and more), use **[S.EE](https://sink.cool/see)**.
 
+## 🪧 Demo
+
+Experience the demo at [Slite.Cool](https://slite.cool/dashboard). Log in using the Site Token below:
+
+```txt
+Site Token: SliteCool
+```
+
+<details>
+  <summary><b>Screenshots</b></summary>
+  <img alt="Analytics" src="./docs/images/slite.cool_dashboard.png"/>
+  <img alt="Links" src="./docs/images/slite.cool_dashboard_links.png"/>
+  <img alt="Link Analytics" src="./docs/images/slite.cool_dashboard_link_slug.png"/>
+  <img alt="Realtime" src="./docs/images/slite.cool_dashboard_realtime.png"/>
+</details>
+
 ## 🔀 Sibling versions
 
 Slite and [Sink](https://github.com/miantiao-me/Sink) are sibling versions of the same link-management and analytics project. Sink runs on Cloudflare's serverless platform, while Slite runs as a local Node.js 24+/Docker process with authoritative SQLite storage and local DuckDB analytics. They keep features, API contracts, and file organization compatible with each other wherever practical. Neither version is a legacy branch, and Slite is not a fork replacement for Sink.

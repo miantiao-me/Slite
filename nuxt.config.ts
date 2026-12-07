@@ -153,7 +153,7 @@ export default defineNuxtConfig({
       production: 'runtime',
       meta: {
         title: 'Slite API',
-        description: 'A Simple, Self-Hosted Link Shortener with Analytics.\n\n[Return to this instance](/)',
+        description: 'A Simple, Self-Hosted Link Shortener with Analytics.\n\n[Return to this instance](/) · [Read the documentation](https://docs.slite.cool/)',
       },
       route: '/_docs/openapi.json',
       ui: {
