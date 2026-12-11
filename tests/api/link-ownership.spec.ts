@@ -155,6 +155,21 @@ afterAll(async () => {
 })
 
 describe('jWT gateway authentication and session verification', () => {
+  it('accepts only a verified identity with an empty site token', async () => {
+    const server = new TestServer()
+    try {
+      await server.start({ NUXT_SITE_TOKEN: '', NUXT_AUTH_MODE: 'jwt', NUXT_AUTH_JWT_ISSUER: ISSUER, NUXT_AUTH_JWT_AUDIENCE: AUDIENCE, NUXT_AUTH_JWT_JWKS_URL: jwksUrl }, 401)
+      const url = new URL('/api/verify', server.url)
+      expect((await fetch(url)).status).toBe(401)
+      const jwt = await signToken({ sub: 'alice', email: ALICE })
+      const response = await fetch(url, { headers: { 'Cf-Access-Jwt-Assertion': jwt } })
+      expect(await response.json()).toMatchObject({ userEmail: ALICE, isAdmin: false })
+    }
+    finally {
+      await server.dispose()
+    }
+  })
+
   it('authenticates users, admins, cookies, and service tokens, and enforces CSRF rules', async () => {
     const aliceVerify = await fetchAsUser('/api/verify', ALICE)
     expect(aliceVerify.status).toBe(200)
@@ -213,6 +228,24 @@ describe('jWT gateway authentication and session verification', () => {
       },
     })
     expect(cookieSameOrigin.status).toBe(201)
+  })
+
+  it('rejects proxy configuration by a regular user', async () => {
+    const link = { url: 'https://example.com', slug: trackSlug(`proxy-${crypto.randomUUID()}`), proxy: true }
+    expect((await postJsonAsUser('/api/link/create', ALICE, link)).status).toBe(403)
+    for (const name of ['create_link', 'upsert_link']) {
+      const response = await fetchAsUser('/api/mcp', ALICE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream', 'Mcp-Protocol-Version': '2025-11-25' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: link } }),
+      })
+      expect(response.status).toBe(200)
+      expect(await response.text()).toContain('403 Only administrators can configure reverse proxy links')
+    }
+    const imported = await postJsonAsUser('/api/link/import', ALICE, [link])
+    expect(await imported.json()).toMatchObject({ success: 0, failed: 1 })
+    const existing = await createLinkAsUser(ALICE)
+    expect((await putJsonAsUser('/api/link/edit', ALICE, { ...existing, url: link.url, proxy: true })).status).toBe(403)
   })
 
   it('rejects non-admin calls to admin-only endpoints with 403', async () => {

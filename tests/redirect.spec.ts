@@ -400,10 +400,7 @@ describe('password protected redirect', { concurrent: false }, () => {
   })
 })
 
-// Reverse proxy mode: the child server fetches upstreams, which is why these
-// tests restart it with NODE_USE_ENV_PROXY so its fetch tunnels into the
-// in-test UpstreamProxy. Targets are http://*.test because CONNECT cannot
-// MITM TLS.
+// The test network routes validated *.test connections to the local upstream.
 describe('reverse proxy mode', { concurrent: false }, () => {
   const upstream = new UpstreamProxy()
 
@@ -551,6 +548,26 @@ describe('reverse proxy mode', { concurrent: false }, () => {
     expect(received.contentType).toBe('application/octet-stream')
   })
 
+  it('validates redirected destinations and strips cross-origin credentials', async () => {
+    upstream.handlers.set('first.test', () => Response.redirect('http://second.test/'))
+    upstream.handlers.set('second.test', request => Response.json(Object.fromEntries(request.headers)))
+    const slug = await createProxyLink('http://first.test/')
+    const result = await fetch(`/${slug}`, { headers: { 'Authorization': 'Bearer fixture', 'X-Api-Key': 'fixture' } })
+    expect(result.status).toBe(200)
+    const headers = await result.json()
+    expect(headers).not.toHaveProperty('authorization')
+    expect(headers).not.toHaveProperty('x-api-key')
+    upstream.handlers.set('first.test', () => Response.redirect('http://127.0.0.1/'))
+    expect((await fetch(`/${slug}`)).status).toBe(502)
+  })
+
+  it('stops after five upstream redirects', async () => {
+    upstream.handlers.set('loop.test', () => Response.redirect('http://loop.test/'))
+    const slug = await createProxyLink('http://loop.test/')
+    expect((await fetch(`/${slug}`)).status).toBe(502)
+    expect(upstream.callsFor('loop.test')).toHaveLength(6)
+  })
+
   it('supports OPTIONS requests through the proxy', async () => {
     upstream.handlers.set('options.test', () => new Response(null, {
       status: 204,
@@ -563,7 +580,7 @@ describe('reverse proxy mode', { concurrent: false }, () => {
     expect(response.headers.get('allow')).toBe('GET, POST, OPTIONS')
   })
 
-  it('serves active proxied content without adding a CSP sandbox', async () => {
+  it('sandboxes active proxied content alongside the upstream CSP', async () => {
     upstream.handlers.set('sandbox.test', () => new Response('<html><body>served</body></html>', {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -577,24 +594,23 @@ describe('reverse proxy mode', { concurrent: false }, () => {
     expect(response.status).toBe(200)
     expect(await response.text()).toContain('served')
 
-    // Only the upstream CSP survives; the proxy must not add a sandbox.
-    expect(response.headers.get('content-security-policy')).toBe('script-src https://upstream.example')
+    expect(response.headers.get('content-security-policy')).toBe('script-src https://upstream.example, sandbox')
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 
-  it('marks every proxied response nosniff without adding a CSP', async () => {
+  it('marks every proxied response nosniff and sandboxed', async () => {
     upstream.handlers.set('types.test', () => new Response('<svg/>', { headers: { 'Content-Type': 'image/svg+xml' } }))
     upstream.handlers.set('binary.test', () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'application/octet-stream' } }))
     const svgSlug = await createProxyLink('http://types.test/img.svg')
     const binSlug = await createProxyLink('http://binary.test/file.bin')
 
     const svgResponse = await fetch(`/${svgSlug}`, { redirect: 'manual' })
-    expect(svgResponse.headers.get('content-security-policy')).toBeNull()
+    expect(svgResponse.headers.get('content-security-policy')).toBe('sandbox')
     expect(svgResponse.headers.get('x-content-type-options')).toBe('nosniff')
 
     const binResponse = await fetch(`/${binSlug}`, { redirect: 'manual' })
-    expect(binResponse.headers.get('content-security-policy')).toBeNull()
+    expect(binResponse.headers.get('content-security-policy')).toBe('sandbox')
     expect(binResponse.headers.get('x-content-type-options')).toBe('nosniff')
     expect(binResponse.headers.get('content-type')).toBe('application/octet-stream')
   })
@@ -683,7 +699,7 @@ describe('proxied link gates', { concurrent: false }, () => {
     expect(await confirmed.text()).toContain('gated html')
     expect(confirmed.headers.get('cache-control')).toBe('private, no-store')
     expect(confirmed.headers.get('etag')).toBe('"abc"')
-    expect(confirmed.headers.get('content-security-policy')).toBeNull()
+    expect(confirmed.headers.get('content-security-policy')).toBe('sandbox')
     expect(seen.method).toBe('GET')
     expect(seen.hasBody).toBe(false)
   })

@@ -1,7 +1,7 @@
 {
   "name": "slite",
   "type": "module",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "private": true,
   "packageManager": "pnpm@11.11.0",
   "engines": {
@@ -30,7 +30,8 @@
     "prepare": "simple-git-hooks"
   },
   "dependencies": {
-    "@duckdb/node-api": "^1.5.5-r.4"
+    "@duckdb/node-api": "^1.5.5-r.4",
+    "undici": "7.28.0"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^9.1.0",

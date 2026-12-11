@@ -75,6 +75,7 @@ function buildUpstreamResponse(upstream: Response, privateCache: boolean): Respo
   }
   if (privateCache)
     headers.set('Cache-Control', 'private, no-store')
+  headers.append('Content-Security-Policy', 'sandbox')
   headers.set('X-Content-Type-Options', 'nosniff')
   return new Response(upstream.body, {
     status: upstream.status,
@@ -95,7 +96,7 @@ export async function proxyLinkRequest(event: H3Event, targetUrl: string, option
   const init: RequestInit & { duplex?: 'half' } = {
     method,
     headers: buildForwardHeaders(event),
-    redirect: 'follow',
+    redirect: 'manual',
     signal: controller.signal,
   }
   if (method !== 'GET' && method !== 'HEAD') {
@@ -106,7 +107,7 @@ export async function proxyLinkRequest(event: H3Event, targetUrl: string, option
 
   let upstream: Response
   try {
-    upstream = await fetch(targetUrl, init)
+    upstream = await fetchProxyTarget(targetUrl, init)
   }
   catch (cause) {
     throw createError({ status: 502, statusText: 'Proxy request failed', cause })
