@@ -23,6 +23,14 @@ By default, events remain in `/data/analytics.duckdb` indefinitely. Set `NUXT_AN
 
 To exclude automated crawlers and bots from visit counts and [click webhooks](/configuration/webhooks), set `NUXT_DISABLE_BOT_ACCESS_LOG=true`.
 
+## UTM attribution
+
+Share `/event?utm_source=wechat&utm_campaign=spring` and `/event?utm_source=xhs&utm_campaign=spring` to compare two posters for the same event. Slite reads these two parameters from the incoming short link even when query forwarding is off. Tags on the destination URL do not count. Click webhooks are unchanged.
+
+In **UTM Source** or **UTM Campaign**, select a value to filter the dashboard. Combine both filters, share the resulting dashboard URL, or clear each filter separately. **(None)** includes untagged visits and visits recorded before tracking began.
+
+Slite uses the first occurrence of each parameter, removes control characters, trims whitespace, and keeps up to 128 UTF-16 code units per value. Matching is case-sensitive and treats commas as part of the value.
+
 ## Dashboard insights
 
 The dashboard queries DuckDB to deliver aggregated metrics:

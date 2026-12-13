@@ -59,6 +59,8 @@ describe('/api/stats/metrics', () => {
     'timezone',
     'ua',
     'url',
+    'utm_campaign',
+    'utm_source',
   ])('accepts the %s metric type', async (type) => {
     const response = await fetchWithAuth(`/api/stats/metrics?slug=0&type=${type}`)
     expect(response.status).toBe(200)
@@ -97,6 +99,37 @@ describe('/api/stats/metrics', () => {
       const data = await response.json() as { data: Array<{ name: unknown, count: number }> }
       return data.data
     }).toEqual([expect.objectContaining({ count: 1 })])
+  })
+
+  it('records and filters incoming UTM sources and campaigns end-to-end', async () => {
+    const slug = `stats-utm-${crypto.randomUUID()}`
+    slugs.push(slug)
+    expect((await postJson('/api/link/create', { slug, url: 'https://example.com/utm?utm_source=dest' })).status).toBe(201)
+    expect((await fetch(`/${slug}?utm_source=posters%2Cprint&utm_campaign=Open+Day`, { headers: { 'User-Agent': 'Mozilla/5.0' } })).status).toBe(301)
+    expect((await fetch(`/${slug}`, { headers: { 'User-Agent': 'Mozilla/5.0' } })).status).toBe(301)
+
+    await expect.poll(async () => {
+      const response = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=utm_source`)
+      expect(response.status).toBe(200)
+      const data = await response.json() as { data: Array<{ name: string, count: number }> }
+      return data.data
+    }).toEqual(expect.arrayContaining([
+      { name: 'posters,print', count: 1 },
+      { name: '', count: 1 },
+    ]))
+
+    const filteredTagged = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=utm_campaign&utm_source=${encodeURIComponent('posters,print')}`)
+    expect(filteredTagged.status).toBe(200)
+    expect(await filteredTagged.json()).toEqual({ data: [{ name: 'Open Day', count: 1 }] })
+
+    const filteredUntagged = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=utm_campaign&utm_source=`)
+    expect(filteredUntagged.status).toBe(200)
+    expect(await filteredUntagged.json()).toEqual({ data: [{ name: '', count: 1 }] })
+  })
+
+  it.each(['bad\nsource', 'x'.repeat(129)])('rejects invalid UTM source filters', async (source) => {
+    const response = await fetchWithAuth(`/api/stats/metrics?type=utm_campaign&utm_campaign=Spring&utm_source=${encodeURIComponent(source)}`)
+    expect(response.status).toBe(400)
   })
 
   it.each(['invalid', 'colo'])('returns 400 for the non-allowlisted %s metric type', async (type) => {

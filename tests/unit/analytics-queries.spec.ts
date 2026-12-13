@@ -42,6 +42,8 @@ vi.mock('../../server/utils/access-log', async () => {
     blob14: 'device',
     blob15: 'deviceType',
     blob17: 'domain',
+    blob18: 'utm_source',
+    blob19: 'utm_campaign',
   }
   const doublesMap = {
     double1: 'latitude',
@@ -104,6 +106,18 @@ describe('analytics query builders', () => {
 
     expect(compiled.sql).toContain('select blob17 as name, COUNT(*) as count from access_events where blob17 in (?) group by name order by count desc limit 10')
     expect(compiled.parameters).toEqual(['go.example.com'])
+  })
+
+  it.each([['utm_source', 'blob18'], ['utm_campaign', 'blob19']] as const)('groups by %s and matches both UTM labels exactly', (type, column) => {
+    const filters = { utm_source: 'posters,print', utm_campaign: '' }
+    const metrics = compileAnalyticsQuery(buildMetricsQuery({ type, ...filters, limit: 10 }, event))
+    expect(metrics.sql).toContain(`select ${column} as name`)
+    expect(metrics.sql).toContain('blob18 = ? and blob19 = ?')
+    expect(metrics.parameters).toEqual(['posters,print', ''])
+
+    const counters = compileAnalyticsQuery(buildCountersQuery(filters, event))
+    expect(counters.sql).toContain('blob18 = ? and blob19 = ?')
+    expect(counters.parameters).toEqual(['', 'posters,print', ''])
   })
 
   it('keeps events and locations limits as bound parameters', () => {

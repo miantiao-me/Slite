@@ -19,7 +19,7 @@ afterEach(async () => {
 })
 
 describe('analytics DuckDB schema migration', () => {
-  it('adds blob17 to an existing 16-blob access_events table while preserving rows', async () => {
+  it('adds blob17-blob19 to an existing 16-blob access_events table while preserving rows', async () => {
     const dbPath = join(directory, 'analytics.duckdb')
     const legacyDb = await DuckDBInstance.create(dbPath)
     const legacyConn = await legacyDb.connect()
@@ -45,14 +45,14 @@ describe('analytics DuckDB schema migration', () => {
 
     await initializeAnalytics(directory)
     await runAnalytics(
-      `INSERT INTO access_events (event_id, index1, timestamp, blob1, blob17) VALUES (?, 'id2', to_timestamp(1700000001), 'new-slug', 'go.example.com')`,
+      `INSERT INTO access_events (event_id, index1, timestamp, blob1, blob17, blob18, blob19) VALUES (?, 'id2', to_timestamp(1700000001), 'new-slug', 'go.example.com', 'wechat', 'spring')`,
       [randomUUID()],
     )
 
-    const rows = await queryAnalytics(`SELECT blob1 AS slug, blob17 AS domain FROM access_events ORDER BY timestamp ASC`)
+    const rows = await queryAnalytics(`SELECT blob1 AS slug, blob17 AS domain, blob18 AS utm_source, blob19 AS utm_campaign FROM access_events ORDER BY timestamp ASC`)
     expect(rows).toEqual([
-      { slug: 'legacy-slug', domain: '' },
-      { slug: 'new-slug', domain: 'go.example.com' },
+      { slug: 'legacy-slug', domain: '', utm_source: '', utm_campaign: '' },
+      { slug: 'new-slug', domain: 'go.example.com', utm_source: 'wechat', utm_campaign: 'spring' },
     ])
   })
 })

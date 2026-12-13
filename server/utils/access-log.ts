@@ -13,6 +13,7 @@ import {
   Vehicles,
 } from 'ua-parser-js/extensions'
 import { parseURL } from 'ufo'
+import { UTM_MAX_LENGTH } from '#shared/schemas/analytics'
 import { runAnalytics } from '../database/analytics'
 import { lookupGeo } from '../services/geo'
 import { requestClientIp } from './client-ip'
@@ -39,6 +40,8 @@ export const blobsMap = {
   blob14: 'device',
   blob15: 'deviceType',
   blob17: 'domain',
+  blob18: 'utm_source',
+  blob19: 'utm_campaign',
 } as const
 
 export const doublesMap = {
@@ -85,6 +88,10 @@ export function logs2blobs(logs: LogsMap) {
     .map(key => String(logs[blobsMap[key] as LogsKey] || ''))
 }
 
+function normalizeUtm(value: string | null): string {
+  return value?.replace(/\p{Cc}/gu, '').trim().slice(0, UTM_MAX_LENGTH).toWellFormed().trimEnd() ?? ''
+}
+
 export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   const ip = requestClientIp(event)
 
@@ -115,6 +122,7 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   }
 
   const location = lookupGeo(ip)
+  const params = event.path.includes('?') ? getRequestURL(event).searchParams : undefined
 
   const logs = {
     url: link.url,
@@ -133,6 +141,8 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
     device: uaInfo?.device?.model,
     deviceType: uaInfo?.device?.type,
     domain: requestDomain(event),
+    utm_source: params ? normalizeUtm(params.get('utm_source')) : '',
+    utm_campaign: params ? normalizeUtm(params.get('utm_campaign')) : '',
     latitude: location?.latitude ?? undefined,
     longitude: location?.longitude ?? undefined,
   }

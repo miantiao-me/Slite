@@ -23,6 +23,14 @@ Slite 内置基于 [DuckDB](https://duckdb.org/) 的本地访问分析引擎。�
 
 如需从访问统计与[点击 Webhook](/zh-CN/configuration/webhooks) 中剔除爬虫与机器人流量，请设置 `NUXT_DISABLE_BOT_ACCESS_LOG=true`。
 
+## UTM 归因
+
+可通过 `/event?utm_source=wechat&utm_campaign=spring` 与 `/event?utm_source=xhs&utm_campaign=spring` 对比同一短链在不同渠道或海报上的效果。即使关闭了查询参数透传，Slite 仍会从访问短链的请求中读取这两个参数；目标 URL 上附带的 UTM 参数不会计入，点击 Webhook 负载也保持不变。
+
+在 **UTM 来源** 或 **UTM 活动** 面板中点击任意项即可按该值筛选看板。支持同时组合两个筛选条件、复制分享带筛选参数的看板 URL，或分别清除单个筛选。**(无)** 包含未带标签的访问以及启用 UTM 统计前的历史记录。
+
+Slite 取每个参数的首次出现值，移除控制字符、去除首尾空白，并最多保留 128 个 UTF-16 码元。筛选区分大小写，并将逗号视为标签内容的一部分。
+
 ## 仪表盘统计功能
 
 仪表盘通过聚合查询本地 DuckDB 数据展示多维图表：

@@ -61,7 +61,10 @@ export function buildAnalyticsFilter(query: FilterQuery): RawBuilder<boolean> | 
   for (const blobKey of blobKeys) {
     const queryKey = blobsMap[blobKey] as keyof FilterQuery
     const value = query[queryKey]
-    if (typeof value === 'string' && value)
+    // UTM labels can contain commas. Empty labels select untagged visits.
+    if ((queryKey === 'utm_source' || queryKey === 'utm_campaign') && typeof value === 'string')
+      filters.push(sql<boolean>`${sql.ref(blobKey)} = ${value}`)
+    else if (typeof value === 'string' && value)
       filters.push(inFilter(blobKey, queryValues(value)))
   }
 
