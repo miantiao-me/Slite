@@ -39,6 +39,7 @@ export interface ListLinksResult {
 
 export interface LinkFilterOptions {
   q?: string
+  slug?: string
   url?: string
   tag?: string
   domain?: string
@@ -403,6 +404,15 @@ function linkFilterCondition(db: ReturnType<typeof getDatabase>, options: LinkFi
   const domain = options.domain ? normalizeDomain(options.domain) : undefined
   if (domain)
     conditions.push(eq(links.domain, domain))
+  if (options.slug) {
+    const { caseSensitive } = useRuntimeConfig(event)
+    const lowerSlug = options.slug.toLowerCase()
+    conditions.push(
+      caseSensitive || lowerSlug === options.slug
+        ? eq(links.slug, options.slug)
+        : inArray(links.slug, [lowerSlug, options.slug]),
+    )
+  }
   if (options.url)
     conditions.push(eq(links.normalizedUrl, withoutQuery(options.url)))
   if (options.q) {

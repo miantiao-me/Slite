@@ -32,7 +32,7 @@ By default, cross-origin browser requests to `/api/**` are forbidden. For source
 ## Endpoint behavior notes
 
 - **`upsert`:** Creates a new link if the short code is available. If the code already exists, returns the existing record with `status: "existing"` without overwriting it.
-- **`search`:** Performs case-insensitive matching across short codes, target URLs, comments, and tags.
+- **`search`:** Performs case-insensitive matching across short codes, target URLs, comments, and tags (and also supports exact `slug` or destination `url` lookup).
 - **`check`:** Probes target URLs from the server. Automatically blocks loopback and private subnets to prevent SSRF attacks.
 - **`verify`:** Validates your Bearer token and returns current session status.
 - **`location`:** Returns geographic coordinates and metadata resolved from the local GeoIP database.

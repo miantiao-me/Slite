@@ -47,22 +47,22 @@ claude mcp add --transport http slite https://your-domain/api/mcp --header "Auth
 
 ### 工具列表
 
-| 工具                     | 说明                                          |
-| ------------------------ | --------------------------------------------- |
-| `list_links`             | 按创建时间倒序列出短链接，支持游标分页。      |
-| `search_links`           | 按关键词或精确目标 URL 搜索短链接。           |
-| `get_link`               | 按短链码读取单条短链接。                      |
-| `count_links`            | 按关键词、URL、标签或过期状态统计短链接数量。 |
-| `list_tags`              | 列出所有在用标签及每个标签下的链接数。        |
-| `create_link`            | 创建短链接，未提供短链码时自动生成。          |
-| `update_link`            | 替换已有短链接的全部可写字段。                |
-| `upsert_link`            | 返回该短链码已有记录，不存在时创建。          |
-| `delete_link`            | 永久删除短链接。                              |
-| `check_links`            | 检测已存储链接的目标地址，按短链码游标分页。  |
-| `get_analytics_counters` | 访问量、独立访客与来源总数。                  |
-| `get_analytics_views`    | 按分钟、小时或天聚合的访问量与访客数。        |
-| `get_analytics_metrics`  | 单个访问日志维度的 Top 取值。                 |
-| `get_analytics_heatmap`  | 按星期与小时聚合的访问量与访客数。            |
+| 工具                     | 说明                                            |
+| ------------------------ | ----------------------------------------------- |
+| `list_links`             | 按创建时间倒序列出短链接，支持游标分页。        |
+| `search_links`           | 按关键词、精确短链码或精确目标 URL 搜索短链接。 |
+| `get_link`               | 按短链码读取单条短链接。                        |
+| `count_links`            | 按关键词、URL、标签或过期状态统计短链接数量。   |
+| `list_tags`              | 列出所有在用标签及每个标签下的链接数。          |
+| `create_link`            | 创建短链接，未提供短链码时自动生成。            |
+| `update_link`            | 替换已有短链接的全部可写字段。                  |
+| `upsert_link`            | 返回该短链码已有记录，不存在时创建。            |
+| `delete_link`            | 永久删除短链接。                                |
+| `check_links`            | 检测已存储链接的目标地址，按短链码游标分页。    |
+| `get_analytics_counters` | 访问量、独立访客与来源总数。                    |
+| `get_analytics_views`    | 按分钟、小时或天聚合的访问量与访客数。          |
+| `get_analytics_metrics`  | 单个访问日志维度的 Top 取值。                   |
+| `get_analytics_heatmap`  | 按星期与小时聚合的访问量与访客数。              |
 
 写入工具与 REST API 一样遵守 `NUXT_PUBLIC_PREVIEW_MODE`。对于 `update_link`，传入空 `password` 会清除密码保护，省略该字段则保留已存储的密码。
 
