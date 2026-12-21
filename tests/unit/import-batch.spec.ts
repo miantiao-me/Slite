@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { MAX_IMPORT_BATCH_SIZE, resolveImportBatchSize, toPositiveInteger } from '../../app/utils/import-batch'
+import { describe, expect, it } from 'vite-plus/test'
+
+import {
+  MAX_IMPORT_BATCH_SIZE,
+  resolveImportBatchSize,
+  toPositiveInteger,
+} from '../../src/lib/import-batch'
 
 describe('toPositiveInteger', () => {
   it.each([
@@ -108,20 +113,12 @@ describe('resolveImportBatchSize', () => {
     expect(resolveImportBatchSize(value)).toBe(expected)
   })
 
-  it.each([
-    0,
-    '0',
-    -10,
-    'abc',
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    '',
-    null,
-    undefined,
-    {},
-  ])('falls back to 1 for invalid limit %s', (value) => {
-    expect(resolveImportBatchSize(value)).toBe(1)
-  })
+  it.each([0, '0', -10, 'abc', Number.NaN, Number.POSITIVE_INFINITY, '', null, undefined, {}])(
+    'falls back to 1 for invalid limit %s',
+    (value) => {
+      expect(resolveImportBatchSize(value)).toBe(1)
+    },
+  )
 
   it.each([
     [100, 50],
@@ -135,7 +132,13 @@ describe('resolveImportBatchSize', () => {
   })
 
   it('never resolves above the maximum batch size and stays finite', () => {
-    for (const value of [101, 1e21, Number.MAX_SAFE_INTEGER, Number.MAX_VALUE, Number.POSITIVE_INFINITY]) {
+    for (const value of [
+      101,
+      1e21,
+      Number.MAX_SAFE_INTEGER,
+      Number.MAX_VALUE,
+      Number.POSITIVE_INFINITY,
+    ]) {
       const result = resolveImportBatchSize(value)
       expect(Number.isSafeInteger(result)).toBe(true)
       expect(result).toBeGreaterThanOrEqual(1)

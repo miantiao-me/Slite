@@ -1,7 +1,10 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { H3Event } from 'nitro/h3'
+import { mockEvent } from 'nitro/h3'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({
   initializeDatabase: vi.fn(),
@@ -15,8 +18,6 @@ const mocks = vi.hoisted(() => ({
   startAutomaticBackups: vi.fn(),
   stopAutomaticBackups: vi.fn(),
   drainWebhookDeliveries: vi.fn(),
-  createError: vi.fn((input: { status?: number, statusText?: string }) => Object.assign(new Error(input.statusText), { statusCode: input.status })),
-  sendError: vi.fn(),
 }))
 
 const duckdb = vi.hoisted(() => ({
@@ -37,6 +38,13 @@ vi.mock('../../server/services/link-store/cache', () => ({
   initializeLinkCache: mocks.initializeLinkCache,
   closeLinkCache: mocks.closeLinkCache,
 }))
+vi.mock('../../server/utils/backup', () => ({
+  startAutomaticBackups: mocks.startAutomaticBackups,
+  stopAutomaticBackups: mocks.stopAutomaticBackups,
+}))
+vi.mock('../../server/utils/webhook', () => ({
+  drainWebhookDeliveries: mocks.drainWebhookDeliveries,
+}))
 vi.mock('@duckdb/node-api', () => ({
   DuckDBInstance: { create: duckdb.create },
 }))
@@ -48,38 +56,49 @@ vi.mock('../../server/utils/files', () => ({
   readStoredImage: vi.fn(),
 }))
 
-interface PluginHooks {
+interface LoadedStorage {
   close: Array<() => Promise<void>>
-  request: Array<(event: unknown) => Promise<void>>
+  runMiddleware: (event?: H3Event) => Promise<void>
 }
 
 async function loadPlugin(
-  config: Record<string, unknown> = { siteToken: 'test-token', dataDir: '/unused-mocked-data' },
-  automaticBackups: () => void = mocks.startAutomaticBackups,
-): Promise<PluginHooks> {
+  config: {
+    siteToken?: string
+    dataDir?: string
+    disableAutoBackup?: boolean
+    analyticsRetention?: string
+  } = { siteToken: 'test-token', dataDir: '/unused-mocked-data' },
+): Promise<LoadedStorage> {
   vi.resetModules()
-  vi.stubGlobal('defineNitroPlugin', (plugin: unknown) => plugin)
-  vi.stubGlobal('useRuntimeConfig', () => config)
-  vi.stubGlobal('startAutomaticBackups', automaticBackups)
-  vi.stubGlobal('stopAutomaticBackups', mocks.stopAutomaticBackups)
-  vi.stubGlobal('drainWebhookDeliveries', mocks.drainWebhookDeliveries)
-  vi.stubGlobal('createError', mocks.createError)
-  vi.stubGlobal('sendError', mocks.sendError)
+  vi.stubEnv('SLITE_SITE_TOKEN', config.siteToken ?? '')
+  vi.stubEnv('NUXT_SITE_TOKEN', '')
+  vi.stubEnv('SLITE_DATA_DIR', config.dataDir ?? '/unused-mocked-data')
+  vi.stubEnv('SLITE_DISABLE_AUTO_BACKUP', String(Boolean(config.disableAutoBackup)))
+  vi.stubEnv('SLITE_ANALYTICS_RETENTION', config.analyticsRetention ?? '')
+  vi.stubEnv('SLITE_AUTH_MODE', 'token')
+
   const { default: plugin } = await import('../../server/plugins/00.storage')
-  const hooks: PluginHooks = { close: [], request: [] }
+  const { default: middleware } = await import('../../server/middleware/0-storage')
+  const close: Array<() => Promise<void>> = []
   ;(plugin as unknown as (app: unknown) => void)({
     hooks: {
-      hook: (name: keyof PluginHooks, callback: never) => {
-        hooks[name].push(callback)
+      hook: (name: string, callback: () => Promise<void>) => {
+        if (name === 'close') close.push(callback)
       },
     },
   })
-  return hooks
+
+  return {
+    close,
+    runMiddleware: async (event = mockEvent('http://localhost/')) => {
+      await (middleware as unknown as (event: H3Event) => Promise<void>)(event)
+    },
+  }
 }
 
 afterEach(() => {
   vi.useRealTimers()
-  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
@@ -90,15 +109,14 @@ describe('storage readiness', () => {
     mocks.initializeLinkCache.mockReturnValue(undefined)
     mocks.initializeAnalytics.mockReturnValue(analytics.promise)
 
-    const hooks = await loadPlugin()
-    expect(hooks.close).toHaveLength(1)
-    expect(hooks.request).toHaveLength(1)
+    const loaded = await loadPlugin()
+    expect(loaded.close).toHaveLength(1)
     expect(mocks.initializeDatabase).toHaveBeenCalledOnce()
     expect(mocks.initializeLinkCache).toHaveBeenCalledOnce()
     expect(mocks.startAutomaticBackups).not.toHaveBeenCalled()
 
     let settled = false
-    const request = hooks.request[0]!({ handled: false }).then(() => {
+    const request = loaded.runMiddleware().then(() => {
       settled = true
     })
 
@@ -109,7 +127,6 @@ describe('storage readiness', () => {
     analytics.resolve()
     await request
     expect(settled).toBe(true)
-    expect(mocks.sendError).not.toHaveBeenCalled()
     expect(mocks.startAutomaticBackups).toHaveBeenCalledOnce()
   })
 
@@ -123,28 +140,27 @@ describe('storage readiness', () => {
     })
 
     try {
-      const hooks = await loadPlugin()
-      const event = { handled: false }
-      await hooks.request[0]!(event)
+      const loaded = await loadPlugin()
+      await expect(loaded.runMiddleware()).rejects.toMatchObject({
+        status: 503,
+        statusText: 'Storage unavailable',
+      })
 
-      expect(logged).toHaveBeenCalledWith('[storage] SQLite initialization failed; requests keep returning 503 until restart.', expect.any(Error))
-      expect(mocks.createError).toHaveBeenCalledWith({ status: 503, statusText: 'Storage unavailable' })
-      expect(mocks.sendError).toHaveBeenCalledOnce()
+      expect(logged).toHaveBeenCalledWith(
+        '[storage] SQLite initialization failed; requests keep returning 503 until restart.',
+        expect.any(Error),
+      )
       expect(mocks.startAutomaticBackups).not.toHaveBeenCalled()
       expect(mocks.initializeLinkCache).not.toHaveBeenCalled()
       expect(mocks.initializeAnalytics).not.toHaveBeenCalled()
-      const [sentEvent, sentError] = mocks.sendError.mock.calls[0]!
-      expect(sentEvent).toBe(event)
-      expect(sentError.statusCode).toBe(503)
 
       // Failed initialization must release every opened store exactly once.
       expect(mocks.closeLinkCache).toHaveBeenCalledOnce()
       expect(mocks.closeAnalytics).toHaveBeenCalledOnce()
       expect(mocks.closeDatabase).toHaveBeenCalledOnce()
 
-      await new Promise(resolve => setTimeout(resolve, 0))
-    }
-    finally {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    } finally {
       process.off('unhandledRejection', onUnhandledRejection)
     }
     expect(unhandled).toEqual([])
@@ -156,15 +172,20 @@ describe('storage readiness', () => {
     mocks.initializeLinkCache.mockResolvedValue(undefined)
     mocks.initializeAnalytics.mockRejectedValueOnce(new Error('duckdb unavailable'))
 
-    const hooks = await loadPlugin({ siteToken: 'test-token', dataDir: '/unused-mocked-data', analyticsRetention: '30d' })
-    await hooks.request[0]!({ handled: false })
-    await hooks.request[0]!({ handled: false })
+    const loaded = await loadPlugin({
+      siteToken: 'test-token',
+      dataDir: '/unused-mocked-data',
+      analyticsRetention: '30d',
+    })
+    await loaded.runMiddleware()
+    await loaded.runMiddleware()
 
     expect(warned).toHaveBeenCalledOnce()
-    expect(warned).toHaveBeenCalledWith('[analytics] DuckDB initialization failed; analytics APIs keep returning 503 until restart.', expect.any(Error))
+    expect(warned).toHaveBeenCalledWith(
+      '[analytics] DuckDB initialization failed; analytics APIs keep returning 503 until restart.',
+      expect.any(Error),
+    )
     expect(errored).not.toHaveBeenCalled()
-    expect(mocks.createError).not.toHaveBeenCalled()
-    expect(mocks.sendError).not.toHaveBeenCalled()
     expect(mocks.startAutomaticBackups).toHaveBeenCalledOnce()
     expect(mocks.deleteExpiredAnalyticsEvents).not.toHaveBeenCalled()
     // The healthy core must stay open for the lifetime of the process.
@@ -194,9 +215,9 @@ describe('storage readiness', () => {
       order.push('database')
     })
 
-    const hooks = await loadPlugin()
-    const first = hooks.close[0]!()
-    const second = hooks.close[0]!()
+    const loaded = await loadPlugin()
+    const first = loaded.close[0]!()
+    const second = loaded.close[0]!()
     expect(second).toBe(first)
 
     await Promise.resolve()
@@ -216,9 +237,9 @@ describe('storage readiness', () => {
     })
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const hooks = await loadPlugin()
-    await hooks.request[0]!({ handled: false })
-    await hooks.close[0]!()
+    const loaded = await loadPlugin()
+    await expect(loaded.runMiddleware()).rejects.toMatchObject({ status: 503 })
+    await loaded.close[0]!()
 
     expect(mocks.closeLinkCache).toHaveBeenCalledOnce()
     expect(mocks.closeAnalytics).toHaveBeenCalledOnce()
@@ -231,14 +252,17 @@ describe('storage readiness', () => {
     mocks.initializeLinkCache.mockResolvedValue(undefined)
     mocks.initializeAnalytics.mockResolvedValue(undefined)
 
-    const hooks = await loadPlugin({ siteToken: 'test-token', dataDir: '/unused-mocked-data', disableAutoBackup: true })
-    await hooks.request[0]!({ handled: false })
-    await hooks.close[0]!()
+    const loaded = await loadPlugin({
+      siteToken: 'test-token',
+      dataDir: '/unused-mocked-data',
+      disableAutoBackup: true,
+    })
+    await loaded.runMiddleware()
+    await loaded.close[0]!()
 
     expect(mocks.initializeDatabase).toHaveBeenCalledOnce()
     expect(mocks.initializeLinkCache).toHaveBeenCalledOnce()
     expect(mocks.initializeAnalytics).toHaveBeenCalledOnce()
-    expect(mocks.sendError).not.toHaveBeenCalled()
     expect(mocks.startAutomaticBackups).not.toHaveBeenCalled()
   })
 
@@ -249,21 +273,17 @@ describe('storage readiness', () => {
       throw new Error('sqlite unavailable')
     })
     mocks.initializeLinkCache.mockResolvedValue(undefined)
-    const { startAutomaticBackups } = await import('../../server/utils/backup')
 
-    const hooks = await loadPlugin(undefined, startAutomaticBackups)
-    await hooks.request[0]!({ handled: false })
+    const loaded = await loadPlugin()
+    await expect(loaded.runMiddleware()).rejects.toMatchObject({ status: 503 })
 
     await vi.advanceTimersByTimeAsync(86_400_000 * 3)
-    expect(mocks.sendError).toHaveBeenCalledOnce()
     expect(mocks.startAutomaticBackups).not.toHaveBeenCalled()
     expect(mocks.getDatabase).not.toHaveBeenCalled()
   })
 })
 
 describe('site token generation', () => {
-  const requestEvent = () => ({ context: {} as Record<string, unknown>, handled: false })
-
   it('generates a process-local token when unset and never reveals it', async () => {
     const spies = [
       vi.spyOn(console, 'log').mockImplementation(() => {}),
@@ -275,29 +295,40 @@ describe('site token generation', () => {
 
     mocks.initializeLinkCache.mockResolvedValue(undefined)
     mocks.initializeAnalytics.mockResolvedValue(undefined)
-    const hooks = await loadPlugin({ siteToken: '', dataDir: '/unused-mocked-data', disableAutoBackup: true })
-    const event = requestEvent()
-    await hooks.request[0]!(event)
+    const loaded = await loadPlugin({
+      siteToken: '',
+      dataDir: '/unused-mocked-data',
+      disableAutoBackup: true,
+    })
+    const event = mockEvent('http://localhost/')
+    await loaded.runMiddleware(event)
     const token = event.context.generatedSiteToken as string
 
     expect(token).toMatch(/^[\w-]{43}$/)
     for (const spy of spies) {
       for (const call of spy.mock.calls)
-        expect(call.map(value => String(value)).join(' ')).not.toContain(token)
+        expect(call.map((value) => String(value)).join(' ')).not.toContain(token)
     }
-    expect(mocks.sendError).not.toHaveBeenCalled()
   })
 
   it('generates a different token for every process', async () => {
     mocks.initializeLinkCache.mockResolvedValue(undefined)
     mocks.initializeAnalytics.mockResolvedValue(undefined)
-    const firstHooks = await loadPlugin({ siteToken: '', dataDir: '/unused-mocked-data', disableAutoBackup: true })
-    const secondHooks = await loadPlugin({ siteToken: '', dataDir: '/unused-mocked-data', disableAutoBackup: true })
-    const firstEvent = requestEvent()
-    const secondEvent = requestEvent()
+    const firstLoaded = await loadPlugin({
+      siteToken: '',
+      dataDir: '/unused-mocked-data',
+      disableAutoBackup: true,
+    })
+    const firstEvent = mockEvent('http://localhost/')
+    await firstLoaded.runMiddleware(firstEvent)
 
-    await firstHooks.request[0]!(firstEvent)
-    await secondHooks.request[0]!(secondEvent)
+    const secondLoaded = await loadPlugin({
+      siteToken: '',
+      dataDir: '/unused-mocked-data',
+      disableAutoBackup: true,
+    })
+    const secondEvent = mockEvent('http://localhost/')
+    await secondLoaded.runMiddleware(secondEvent)
 
     expect(firstEvent.context.generatedSiteToken).toMatch(/^[\w-]{43}$/)
     expect(firstEvent.context.generatedSiteToken).not.toBe(secondEvent.context.generatedSiteToken)
@@ -306,26 +337,38 @@ describe('site token generation', () => {
   it('keeps a configured token out of the request context', async () => {
     mocks.initializeLinkCache.mockResolvedValue(undefined)
     mocks.initializeAnalytics.mockResolvedValue(undefined)
-    const hooks = await loadPlugin({ siteToken: 'test-token', dataDir: '/unused-mocked-data', disableAutoBackup: true })
-    const event = requestEvent()
+    const loaded = await loadPlugin({
+      siteToken: 'test-token',
+      dataDir: '/unused-mocked-data',
+      disableAutoBackup: true,
+    })
+    const event = mockEvent('http://localhost/')
 
-    await hooks.request[0]!(event)
+    await loaded.runMiddleware(event)
 
     expect(event.context.generatedSiteToken).toBeUndefined()
   })
 
   it('rejects a configured token shorter than 8 characters', async () => {
-    await expect(loadPlugin({ siteToken: 'short', dataDir: '/unused-mocked-data', disableAutoBackup: true }))
-      .rejects
-      .toThrow('NUXT_SITE_TOKEN must be at least 8 characters')
+    await expect(
+      loadPlugin({
+        siteToken: 'short',
+        dataDir: '/unused-mocked-data',
+        disableAutoBackup: true,
+      }),
+    ).rejects.toThrow('NUXT_SITE_TOKEN must be at least 8 characters')
   })
 
   it.each(['        ', 'valid token 12345', '\tvalid-token-123', 'valid-token-123\n'])(
     'rejects a configured token with whitespace: %j',
     async (siteToken) => {
-      await expect(loadPlugin({ siteToken, dataDir: '/unused-mocked-data', disableAutoBackup: true }))
-        .rejects
-        .toThrow('NUXT_SITE_TOKEN must not contain whitespace')
+      await expect(
+        loadPlugin({
+          siteToken,
+          dataDir: '/unused-mocked-data',
+          disableAutoBackup: true,
+        }),
+      ).rejects.toThrow('NUXT_SITE_TOKEN must not contain whitespace')
     },
   )
 })
@@ -335,15 +378,21 @@ describe('analytics connection lifecycle', () => {
     vi.resetModules()
     vi.doUnmock('../../server/database/analytics')
     duckdb.create.mockReset()
-    return import('../../server/database/analytics')
+    return await import('../../server/database/analytics')
   }
 
   it('rejects queries with a unified unavailable error before initialization without opening DuckDB', async () => {
     const analytics = await importRealAnalytics()
 
-    await expect(analytics.queryAnalytics('select 1')).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
-    await expect(analytics.runAnalytics('select 1')).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
-    await expect(analytics.deleteExpiredAnalyticsEvents(1_800_000_000, 30, 'day')).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
+    await expect(analytics.queryAnalytics('select 1')).rejects.toBeInstanceOf(
+      analytics.AnalyticsUnavailableError,
+    )
+    await expect(analytics.runAnalytics('select 1')).rejects.toBeInstanceOf(
+      analytics.AnalyticsUnavailableError,
+    )
+    await expect(
+      analytics.deleteExpiredAnalyticsEvents(1_800_000_000, 30, 'day'),
+    ).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
     expect(duckdb.create).not.toHaveBeenCalled()
   })
 
@@ -370,10 +419,11 @@ describe('analytics connection lifecycle', () => {
       expect(closeInstance).toHaveBeenCalledOnce()
 
       // Failed initialization must stay unavailable instead of lazily reopening.
-      await expect(analytics.runAnalytics('select 1')).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
+      await expect(analytics.runAnalytics('select 1')).rejects.toBeInstanceOf(
+        analytics.AnalyticsUnavailableError,
+      )
       expect(duckdb.create).toHaveBeenCalledOnce()
-    }
-    finally {
+    } finally {
       await rm(dataDir, { recursive: true, force: true })
     }
   })
@@ -399,11 +449,12 @@ describe('analytics connection lifecycle', () => {
       expect(closeInstance).toHaveBeenCalledOnce()
 
       // Closed analytics must stay unavailable instead of lazily reopening.
-      await expect(analytics.runAnalytics('select 1')).rejects.toBeInstanceOf(analytics.AnalyticsUnavailableError)
+      await expect(analytics.runAnalytics('select 1')).rejects.toBeInstanceOf(
+        analytics.AnalyticsUnavailableError,
+      )
       expect(duckdb.create).toHaveBeenCalledOnce()
       expect(run).toHaveBeenCalledTimes(4)
-    }
-    finally {
+    } finally {
       await rm(dataDir, { recursive: true, force: true })
     }
   })

@@ -1,6 +1,13 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+
 import type { Link } from '../../shared/schemas/link'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { deleteStoredLinks, expireStoredLink, fetchWithAuth, postJson, useTestServer } from '../utils'
+import {
+  deleteStoredLinks,
+  expireStoredLink,
+  fetchWithAuth,
+  postJson,
+  useTestServer,
+} from '../utils'
 
 useTestServer()
 
@@ -33,7 +40,7 @@ async function getCount(query: Record<string, string> = {}): Promise<number> {
   const params = new URLSearchParams(query)
   const response = await fetchWithAuth(`/api/link/count${params.size ? `?${params}` : ''}`)
   expect(response.status).toBe(200)
-  return (await response.json() as { count: number }).count
+  return ((await response.json()) as { count: number }).count
 }
 
 describe('/api/link/count', { concurrent: false }, () => {
@@ -56,8 +63,11 @@ describe('/api/link/count', { concurrent: false }, () => {
     })
     fixture = { needle, tag, activeTagged, activeOther, expiredTagged }
 
-    for (const link of [activeTagged, activeOther, expiredTagged])
-      expect((await postJson('/api/link/create', link)).status).toBe(201)
+    for (const link of [activeTagged, activeOther, expiredTagged]) {
+      const response = await postJson('/api/link/create', link)
+      if (response.status !== 201)
+        throw new Error(`Failed to create fixture ${link.slug}: ${response.status}`)
+    }
 
     await expireStoredLink(expiredTagged.slug)
   })
@@ -76,7 +86,12 @@ describe('/api/link/count', { concurrent: false }, () => {
   it('counts tag, keyword, URL, combined, and unmatched filters', async () => {
     expect(await getCount({ tag: fixture.tag, status: 'all' })).toBe(2)
     expect(await getCount({ q: fixture.needle })).toBe(2)
-    expect(await getCount({ url: fixture.activeTagged.url.replace('stored=1', 'ignored=1'), status: 'all' })).toBe(1)
+    expect(
+      await getCount({
+        url: fixture.activeTagged.url.replace('stored=1', 'ignored=1'),
+        status: 'all',
+      }),
+    ).toBe(1)
     expect(await getCount({ q: fixture.needle, tag: fixture.tag })).toBe(1)
     expect(await getCount({ q: 'missing-value', tag: fixture.tag, status: 'all' })).toBe(0)
   })
@@ -84,7 +99,7 @@ describe('/api/link/count', { concurrent: false }, () => {
   it('matches search counts while preserving the tag-only search guard', async () => {
     const search = await fetchWithAuth(`/api/link/search?q=${fixture.needle}&status=all`)
     expect(search.status).toBe(200)
-    const matches = await search.json() as Link[]
+    const matches = (await search.json()) as Link[]
     expect(await getCount({ q: fixture.needle, status: 'all' })).toBe(matches.length)
 
     const guardedSearch = await fetchWithAuth(`/api/link/search?tag=${fixture.tag}&status=all`)

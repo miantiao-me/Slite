@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
+
 import { fetch, server, useTestServer } from '../utils'
 
 useTestServer()
@@ -29,8 +30,7 @@ describe('/api/location', () => {
 
       expect(response.status).toBe(200)
       expect(await response.json()).toEqual({})
-    }
-    finally {
+    } finally {
       await server.restart()
     }
   })

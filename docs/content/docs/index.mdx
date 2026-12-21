@@ -1,0 +1,28 @@
+---
+title: Slite Documentation
+description: A simple, self-hosted link shortener with built-in analytics running on Node.js 24 and Docker.
+---
+
+Shorten URLs under your own domain, inspect click analytics, and automate link workflows — running as a single self-hosted Node.js 24+ process with zero cloud dependencies.
+
+<Cards>
+  <Card title="Quick Start & Docker" href="/deployment/docker">
+    Run Slite with Docker Compose and persistent local storage, then create your first short link.
+  </Card>
+  <Card title="Link Management" href="/features/links">
+    Custom slugs, multiple domains, expiration, passwords, smart routing, social previews, and reverse proxy mode.
+  </Card>
+  <Card title="Configuration" href="/configuration">
+    Configure your site token, JWT gateway auth, custom domains, retention policies, webhooks, and optional AI.
+  </Card>
+  <Card title="API & MCP" href="/integrations">
+    Connect AI assistants via built-in MCP, browser extensions, Raycast, Apple Shortcuts, or the REST API.
+  </Card>
+</Cards>
+
+## What you can do with Slite
+
+- **Self-host on your own server**: Run a single Node.js 24+ container with authoritative SQLite storage, an in-memory link cache, local DuckDB analytics, bundled DB-IP GeoIP data, and local filesystem uploads and backups.
+- **Control how every link behaves**: Configure custom slugs, multiple domains, expiration times, passwords, unsafe-domain checks, country and mobile routing, OpenGraph preview cards, cloaking, and optional reverse proxying.
+- **Understand your traffic locally**: Explore click trends, 7×24 activity heatmaps, UTM attribution, country maps, a near-realtime interactive globe, and CSV exports without third-party trackers.
+- **Work solo or with a team**: Protect the dashboard with a private site token or place Slite behind a JWT/OIDC identity gateway with per-user link and analytics isolation.

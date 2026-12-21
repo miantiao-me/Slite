@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
+
 import { decodeBase64Url, encodeBase64Url } from '../../shared/utils/cursor'
 
 describe('base64url cursor values', () => {
@@ -14,18 +15,14 @@ describe('base64url cursor values', () => {
     expect(decodeBase64Url(encoded)).toBe(value)
   })
 
-  it.each([
-    '',
-    'a',
-    'not+base64',
-    'has/slash',
-    'trailing=',
-    '中文',
-  ])('rejects malformed value: %s', (value) => {
-    expect(() => decodeBase64Url(value)).toThrow(TypeError)
-  })
+  it.each(['', 'a', 'not+base64', 'has/slash', 'trailing=', '中文'])(
+    'rejects malformed value: %s',
+    (value) => {
+      expect(() => decodeBase64Url(value)).toThrow(TypeError)
+    },
+  )
 
   it('rejects bytes that are not valid UTF-8', () => {
-    expect(() => decodeBase64Url('_w')).toThrow()
+    expect(() => decodeBase64Url('_w')).toThrow(TypeError)
   })
 })

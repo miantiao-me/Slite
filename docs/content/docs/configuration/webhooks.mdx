@@ -1,0 +1,38 @@
+---
+title: Click Webhooks
+description: Enable click webhooks and verify their HMAC signatures, delivery behavior, payload, and privacy boundaries.
+---
+
+Optional. When someone clicks a short link, Slite can `POST` a small JSON event to your URL. Configure `SLITE_WEBHOOK_URL` (and optional `SLITE_WEBHOOK_SECRET`) in [Configuration](/configuration#optional-runtime-configuration).
+
+Bot clicks excluded by `SLITE_DISABLE_BOT_ACCESS_LOG=true` are also excluded here.
+
+## Signing (optional but recommended)
+
+If you set a secret, it must start with `whsec_`. Generate one on a machine with OpenSSL:
+
+```sh
+printf 'whsec_%s\n' "$(openssl rand -base64 32)"
+```
+
+Each request includes `webhook-id` and `webhook-timestamp`. Signed requests also include `webhook-signature: v1,<base64>` computed with HMAC-SHA256 over:
+
+```txt
+<webhook-id>.<webhook-timestamp>.<raw-body>
+```
+
+Verify the **raw body** before parsing JSON. A malformed non-empty secret fails delivery (Slite will not fall back to unsigned requests).
+
+## Payload
+
+Event type `link.clicked` includes event ID/time, link ID/slug, and click attributes (country, city, device, browser, OS, referrer).
+
+Country and city come from the resolved [GeoIP database](/deployment/docker#geoip-database); release Docker images bundle DB-IP City Lite, while an instance without a readable database fails open and leaves them empty.
+
+It does **not** include IP addresses, coordinates, full user-agent strings, query strings, passwords, or destination URLs.
+
+## Delivery limits
+
+<Callout type="info" title="Best-effort async delivery">
+  Delivery is asynchronous and never blocks the redirect. Failures are **not** retried. Your server must return a `2xx` response within 10 seconds. Prefer HTTPS.
+</Callout>

@@ -1,7 +1,10 @@
-import type { DuckDBConnection, DuckDBValue } from '@duckdb/node-api'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+
+import type { DuckDBConnection, DuckDBValue } from '@duckdb/node-api'
 import { DuckDBInstance } from '@duckdb/node-api'
+
+import { getRuntimeConfig } from '../config/runtime'
 
 let instance: DuckDBInstance | undefined
 let connection: DuckDBConnection | undefined
@@ -25,8 +28,7 @@ export class AnalyticsUnavailableError extends Error {
 }
 
 function requireConnection(): DuckDBConnection {
-  if (!connection)
-    throw new AnalyticsUnavailableError()
+  if (!connection) throw new AnalyticsUnavailableError()
   return connection
 }
 
@@ -34,15 +36,13 @@ function requireConnection(): DuckDBConnection {
 function closeQuietly(target: { closeSync: () => void } | undefined): void {
   try {
     target?.closeSync()
-  }
-  catch {
+  } catch {
     // Ignore cleanup failures so the original error stays visible.
   }
 }
 
 async function openAnalytics(dataDir: string): Promise<void> {
-  if (connection)
-    return
+  if (connection) return
 
   await mkdir(dataDir, { recursive: true })
   const database = await DuckDBInstance.create(join(dataDir, 'analytics.duckdb'))
@@ -62,8 +62,7 @@ async function openAnalytics(dataDir: string): Promise<void> {
     await client.run(`ALTER TABLE access_events ADD COLUMN IF NOT EXISTS blob19 VARCHAR DEFAULT ''`)
     instance = database
     connection = client
-  }
-  catch (error) {
+  } catch (error) {
     // A failing client close must not leak the database handle or hide the
     // initialization failure.
     closeQuietly(client)
@@ -72,7 +71,9 @@ async function openAnalytics(dataDir: string): Promise<void> {
   }
 }
 
-export function initializeAnalytics(dataDir = String(useRuntimeConfig().dataDir || '/data')): Promise<void> {
+export function initializeAnalytics(
+  dataDir = String(getRuntimeConfig().dataDir || '/data'),
+): Promise<void> {
   return serialize(async () => {
     await openAnalytics(dataDir)
   })
@@ -87,8 +88,7 @@ export function closeAnalytics(): Promise<void> {
     instance = undefined
     try {
       client?.closeSync()
-    }
-    finally {
+    } finally {
       database?.closeSync()
     }
   })
@@ -108,7 +108,11 @@ export function runAnalytics(sql: string, parameters: DuckDBValue[] = []): Promi
   })
 }
 
-export function deleteExpiredAnalyticsEvents(nowSeconds: number, amount: number, unit: AnalyticsRetentionUnit): Promise<number> {
+export function deleteExpiredAnalyticsEvents(
+  nowSeconds: number,
+  amount: number,
+  unit: AnalyticsRetentionUnit,
+): Promise<number> {
   return serialize(async () => {
     const client = requireConnection()
     const intervalFn = retentionIntervalFunctions[unit]
@@ -116,19 +120,30 @@ export function deleteExpiredAnalyticsEvents(nowSeconds: number, amount: number,
       `DELETE FROM access_events WHERE timestamp < to_timestamp(?) - ${intervalFn}(?)`,
       [nowSeconds, amount],
     )
-    if (result.rowsChanged > 0)
-      await client.run('CHECKPOINT')
+    if (result.rowsChanged > 0) await client.run('CHECKPOINT')
     return result.rowsChanged
   })
 }
 
-export function queryAnalytics(sql: string, parameters: DuckDBValue[] = []): Promise<Record<string, unknown>[]> {
+export function queryAnalytics(
+  sql: string,
+  parameters: DuckDBValue[] = [],
+): Promise<Record<string, unknown>[]> {
   return serialize(async () => {
     const reader = await requireConnection().runAndReadAll(sql, parameters)
-    return reader.getRowObjects().map(row => Object.fromEntries(
-      Object.entries(row).map(([key, value]) => [key, typeof value === 'bigint'
-        ? (value <= BigInt(Number.MAX_SAFE_INTEGER) && value >= BigInt(Number.MIN_SAFE_INTEGER) ? Number(value) : String(value))
-        : value]),
-    ))
+    return reader
+      .getRowObjects()
+      .map((row) =>
+        Object.fromEntries(
+          Object.entries(row).map(([key, value]) => [
+            key,
+            typeof value === 'bigint'
+              ? value <= BigInt(Number.MAX_SAFE_INTEGER) && value >= BigInt(Number.MIN_SAFE_INTEGER)
+                ? Number(value)
+                : String(value)
+              : value,
+          ]),
+        ),
+      )
   })
 }

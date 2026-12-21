@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+
 import { deleteStoredLinks, fetch, postJson, server, useTestServer } from './utils'
 
 const createdSlugs: string[] = []
@@ -26,7 +27,7 @@ describe('public runtime config overrides', () => {
       proxy: true,
     })
     expect(created.status).toBe(201)
-    const data = await created.json() as { link: { proxy?: boolean } }
+    const data = (await created.json()) as { link: { proxy?: boolean } }
     expect(data.link.proxy).toBe(true)
   })
 

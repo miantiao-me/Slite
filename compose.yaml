@@ -15,10 +15,10 @@ services:
       # Optional at startup. Without it the process generates a random token
       # that is never logged or persisted, so public redirects keep working
       # while dashboard and API access stays unavailable.
-      NUXT_SITE_TOKEN: ${NUXT_SITE_TOKEN:-}
-      NUXT_DATA_DIR: /data
-      # Empty keeps the built-in database; see docs/deployment/docker.md.
-      NUXT_GEOIP_PATH: ${NUXT_GEOIP_PATH:-}
+      SLITE_SITE_TOKEN: ${SLITE_SITE_TOKEN:-${NUXT_SITE_TOKEN:-}}
+      SLITE_DATA_DIR: /data
+      # Empty keeps the built-in database; see docs/deployment/docker.
+      SLITE_GEOIP_PATH: ${SLITE_GEOIP_PATH:-${NUXT_GEOIP_PATH:-}}
     volumes:
       - slite-data:/data
     stop_grace_period: 30s

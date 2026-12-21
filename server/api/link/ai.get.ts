@@ -1,7 +1,13 @@
-import type { H3Event } from 'h3'
-import type { AiMessage } from '../../utils/ai'
+import { defineHandler, defineRouteMeta } from 'nitro'
+import type { H3Event } from 'nitro/h3'
+import { getValidatedQuery } from 'nitro/h3'
 import { z } from 'zod'
+
+import { APP_CONFIG } from '#shared/config/app'
+
+import type { AiMessage } from '../../utils/ai'
 import { generateAiText, parseAiResponse, requireAiConfig } from '../../utils/ai'
+import { normalizeSlug } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {
@@ -26,25 +32,30 @@ function fallbackSlug(event: H3Event, url: string): string {
     const urlObj = new URL(url)
     const pathSegments = urlObj.pathname.split('/').filter(Boolean)
     source = pathSegments.at(-1) ?? urlObj.hostname
-  }
-  catch {
+  } catch {
     source = 'link'
   }
 
-  const sanitizedSlug = source
-    .replace(/[^A-Z0-9-]/gi, '-')
-    .slice(0, 50)
-    .replace(/^-+|-+$/g, '') || 'link'
+  const sanitizedSlug =
+    source
+      .replace(/[^A-Z0-9-]/gi, '-')
+      .slice(0, 50)
+      .replace(/^-+|-+$/g, '') || 'link'
 
   return normalizeSlug(event, sanitizedSlug)
 }
 
-export default eventHandler(async (event) => {
-  const url = (await getValidatedQuery(event, z.object({
-    url: z.url(),
-  }).parse)).url
+export default defineHandler(async (event) => {
+  const url = (
+    await getValidatedQuery(
+      event,
+      z.object({
+        url: z.url(),
+      }).parse,
+    )
+  ).url
   const { aiPrompt } = requireAiConfig(event)
-  const { slugRegex } = useAppConfig()
+  const { slugRegex } = APP_CONFIG
 
   const messages: AiMessage[] = [
     { role: 'system', content: aiPrompt.replace('{slugRegex}', slugRegex.toString()) },
@@ -67,8 +78,7 @@ export default eventHandler(async (event) => {
   let response: string
   try {
     response = await generateAiText(event, messages)
-  }
-  catch (error) {
+  } catch (error) {
     console.warn('AI slug generation failed; using fallback.', error)
     return { slug: fallbackSlug(event, url) }
   }

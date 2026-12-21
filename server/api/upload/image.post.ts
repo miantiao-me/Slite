@@ -1,5 +1,12 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { createError, readFormData } from 'nitro/h3'
+
 import { nanoid, SlugSchema } from '#shared/schemas/link'
 import { IMAGE_UPLOAD_KINDS, isIconType, isImageUploadKind } from '#shared/utils/image'
+
+import { writeStoredFile } from '../../utils/files'
+import { getLinkOwner, normalizeSlug } from '../../utils/link-store'
+import { canAccessLink, isAdmin } from '../../utils/ownership'
 
 const slugValidator = SlugSchema
 
@@ -26,7 +33,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const formData = await readFormData(event)
   const file = formData.get('file') as File | null
   const slug = formData.get('slug') as string | null
@@ -59,16 +66,25 @@ export default eventHandler(async (event) => {
 
   // SVG can run scripts when opened directly from the short link host, so we never store it.
   if (file.type === 'image/svg+xml') {
-    throw createError({ status: 400, statusText: 'SVG files are not supported for security reasons' })
+    throw createError({
+      status: 400,
+      statusText: 'SVG files are not supported for security reasons',
+    })
   }
 
   const { types, maxSize } = IMAGE_UPLOAD_KINDS[kind]
   if (!types.includes(file.type)) {
-    throw createError({ status: 400, statusText: `Invalid file type. Allowed: ${types.join(', ')}` })
+    throw createError({
+      status: 400,
+      statusText: `Invalid file type. Allowed: ${types.join(', ')}`,
+    })
   }
 
   if (file.size > maxSize) {
-    throw createError({ status: 400, statusText: `File size exceeds ${maxSize / 1024 / 1024}MB limit` })
+    throw createError({
+      status: 400,
+      statusText: `File size exceeds ${maxSize / 1024 / 1024}MB limit`,
+    })
   }
 
   const ext = isIconType(file.type) ? 'ico' : file.type.split('/')[1]

@@ -1,10 +1,12 @@
-import type { H3Event } from 'h3'
 import type { RawBuilder } from 'kysely'
-import type { FilterQuery, Query } from '#shared/schemas/query'
-import type { BlobsMap, DoublesMap } from './access-log'
 import { sql } from 'kysely'
+import type { H3Event } from 'nitro/h3'
 import { z } from 'zod'
+
+import type { FilterQuery, Query } from '#shared/schemas/query'
 import { FilterQuerySchema, QuerySchema } from '#shared/schemas/query'
+
+import type { BlobsMap, DoublesMap } from './access-log'
 import { blobsMap, doublesMap, logsMap } from './access-log'
 import { createAnalyticsQuery } from './analytics-sql'
 import { buildAnalyticsFilter, buildAnalyticsOwnerFilter } from './query-filter'
@@ -13,11 +15,15 @@ import { getSafeTimezone } from './time'
 type MetricType = BlobsMap[keyof BlobsMap] | DoublesMap[keyof DoublesMap]
 
 // Sink accepts every blob and double field; Slite has no Cloudflare-only COLO blob.
-const validMetricTypes = [...Object.values(blobsMap), ...Object.values(doublesMap)] as [MetricType, ...MetricType[]]
+const validMetricTypes = [...Object.values(blobsMap), ...Object.values(doublesMap)] as [
+  MetricType,
+  ...MetricType[],
+]
 
 const viewUnits = { minute: '%Y-%m-%d %H:%M', hour: '%Y-%m-%d %H', day: '%Y-%m-%d' } as const
 
-const ClientTimezoneSchema = z.string()
+const ClientTimezoneSchema = z
+  .string()
   .regex(/^[\w+-]+(?:\/[\w+-]+)*$/)
   .max(64)
   .default('Etc/UTC')
@@ -37,7 +43,8 @@ export const HeatmapQuerySchema = FilterQuerySchema.extend({
 })
 
 export const StatsExportQuerySchema = FilterQuerySchema.refine(
-  query => query.startAt === undefined || query.endAt === undefined || query.startAt <= query.endAt,
+  (query) =>
+    query.startAt === undefined || query.endAt === undefined || query.startAt <= query.endAt,
   { message: 'startAt must be less than or equal to endAt', path: ['startAt'] },
 )
 
@@ -58,10 +65,8 @@ function filteredQuery(query: FilterQuery, event: H3Event) {
   const filter = buildAnalyticsFilter(query)
   const ownerFilter = buildAnalyticsOwnerFilter(event, query.id)
   let analyticsQuery = createAnalyticsQuery()
-  if (filter)
-    analyticsQuery = analyticsQuery.where(filter)
-  if (ownerFilter)
-    analyticsQuery = analyticsQuery.where(ownerFilter)
+  if (filter) analyticsQuery = analyticsQuery.where(filter)
+  if (ownerFilter) analyticsQuery = analyticsQuery.where(ownerFilter)
   return analyticsQuery
 }
 
@@ -72,9 +77,7 @@ export function buildCountersQuery(query: FilterQuery, event: H3Event) {
     distinctReferers(logsMap.referer!).as('referers'),
   ])
 
-  return query.id
-    ? statement.select(sql.ref('index1').as('id')).groupBy('index1')
-    : statement
+  return query.id ? statement.select(sql.ref('index1').as('id')).groupBy('index1') : statement
 }
 
 export function buildViewsQuery(query: ViewsQuery, event: H3Event) {
@@ -82,7 +85,9 @@ export function buildViewsQuery(query: ViewsQuery, event: H3Event) {
 
   return filteredQuery(query, event)
     .select([
-      sql<string>`strftime(timezone(${sql.lit(timezone)}, ${sql.ref('timestamp')}), ${sql.lit(viewUnits[query.unit])})`.as('time'),
+      sql<string>`strftime(timezone(${sql.lit(timezone)}, ${sql.ref('timestamp')}), ${sql.lit(viewUnits[query.unit])})`.as(
+        'time',
+      ),
       sql<number>`COUNT(*)`.as('visits'),
       sql<number>`COUNT(DISTINCT ${sql.ref(logsMap.ip!)})`.as('visitors'),
     ])
@@ -94,10 +99,7 @@ export function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
   const metricColumn = logsMap[query.type] as string
 
   return filteredQuery(query, event)
-    .select([
-      sql.ref(metricColumn).as('name'),
-      sql<number>`COUNT(*)`.as('count'),
-    ])
+    .select([sql.ref(metricColumn).as('name'), sql<number>`COUNT(*)`.as('count')])
     .groupBy('name')
     .orderBy('count', 'desc')
     .limit(sql.lit(query.limit))
@@ -135,7 +137,9 @@ export function buildAccessExportQuery(query: StatsExportQuery, event: H3Event) 
 export function buildEventsQuery(query: Query, event: H3Event) {
   return filteredQuery(query, event)
     .select([
-      ...Object.entries(blobsMap).filter(([, name]) => name !== 'ip').map(([column, name]) => sql.ref(column).as(name)),
+      ...Object.entries(blobsMap)
+        .filter(([, name]) => name !== 'ip')
+        .map(([column, name]) => sql.ref(column).as(name)),
       sql.ref('double1').as('latitude'),
       sql.ref('double2').as('longitude'),
       sql<string>`CAST(event_id AS VARCHAR)`.as('id'),

@@ -1,3 +1,5 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+
 import { lookupGeo } from '../services/geo'
 import { requestClientIp } from '../utils/client-ip'
 
@@ -12,7 +14,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler((event) => {
+export default defineHandler((event) => {
   const location = lookupGeo(requestClientIp(event))
 
   // Sink/CurrentLocation semantics: omit missing coordinates so the JSON body is {}.

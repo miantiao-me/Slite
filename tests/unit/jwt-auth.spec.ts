@@ -1,5 +1,6 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+
 import {
   isJwtRequestSafe,
   mapJwtIdentity,
@@ -58,14 +59,11 @@ async function createToken(options: TokenOptions = {}) {
     .setIssuedAt(now)
     .setNotBefore(now)
 
-  if (!options.omitIssuer)
-    token = token.setIssuer(options.iss ?? issuer)
+  if (!options.omitIssuer) token = token.setIssuer(options.iss ?? issuer)
 
-  if (!options.omitAudience)
-    token = token.setAudience(options.aud ?? audience[0]!)
+  if (!options.omitAudience) token = token.setAudience(options.aud ?? audience[0]!)
 
-  if (!options.omitExp)
-    token = token.setExpirationTime(options.exp ?? now + 300)
+  if (!options.omitExp) token = token.setExpirationTime(options.exp ?? now + 300)
 
   return await token.sign(options.key ?? (alg === 'ES256' ? ecPrivateKey : rsaPrivateKey))
 }
@@ -85,19 +83,21 @@ describe('jWT auth configuration parsing', () => {
     expect(resolveJwtAuthConfig({})).toBeNull()
     expect(resolveJwtAuthConfig({ authMode: 'token' })).toBeNull()
 
-    expect(resolveJwtAuthConfig({
-      authMode: 'jwt',
-      authJwtHeader: 'X-authentik-jwt',
-      authJwtCookie: 'CF_Authorization',
-      authJwtIssuer: issuer,
-      authJwtAudience: 'slite-app, slite-cli ',
-      authJwtJwksUrl: jwksUrl,
-      authJwtAlgorithms: 'RS256, ES256',
-      authJwtUserClaim: 'sub',
-      authJwtEmailClaim: 'email',
-      authJwtServiceClaim: 'common_name',
-      authJwtLogoutUrl: '/outpost.goauthentik.io/sign_out',
-    })).toEqual({
+    expect(
+      resolveJwtAuthConfig({
+        authMode: 'jwt',
+        authJwtHeader: 'X-authentik-jwt',
+        authJwtCookie: 'CF_Authorization',
+        authJwtIssuer: issuer,
+        authJwtAudience: 'slite-app, slite-cli ',
+        authJwtJwksUrl: jwksUrl,
+        authJwtAlgorithms: 'RS256, ES256',
+        authJwtUserClaim: 'sub',
+        authJwtEmailClaim: 'email',
+        authJwtServiceClaim: 'common_name',
+        authJwtLogoutUrl: '/outpost.goauthentik.io/sign_out',
+      }),
+    ).toEqual({
       header: 'X-authentik-jwt',
       cookie: 'CF_Authorization',
       issuer,
@@ -113,14 +113,91 @@ describe('jWT auth configuration parsing', () => {
 
   it.each([
     ['unknown auth mode', { authMode: 'oidc' }, 'NUXT_AUTH_MODE must be "token" or "jwt"'],
-    ['missing header and cookie', { authMode: 'jwt', authJwtHeader: '', authJwtCookie: '' }, 'NUXT_AUTH_JWT_HEADER or NUXT_AUTH_JWT_COOKIE is required'],
-    ['invalid header name', { authMode: 'jwt', authJwtHeader: 'Bad Header' }, 'NUXT_AUTH_JWT_HEADER is not a valid HTTP header name'],
-    ['missing issuer', { authMode: 'jwt', authJwtHeader: 'Authorization', authJwtAudience: 'app', authJwtJwksUrl: jwksUrl }, 'NUXT_AUTH_JWT_ISSUER is required'],
-    ['missing audience', { authMode: 'jwt', authJwtHeader: 'Authorization', authJwtIssuer: issuer, authJwtJwksUrl: jwksUrl }, 'NUXT_AUTH_JWT_AUDIENCE is required'],
-    ['invalid jwks url', { authMode: 'jwt', authJwtHeader: 'Authorization', authJwtIssuer: issuer, authJwtAudience: 'app', authJwtJwksUrl: 'ftp://bad.example.com' }, 'NUXT_AUTH_JWT_JWKS_URL must be a valid http(s) URL'],
-    ['symmetric algorithm', { authMode: 'jwt', authJwtHeader: 'Authorization', authJwtIssuer: issuer, authJwtAudience: 'app', authJwtJwksUrl: jwksUrl, authJwtAlgorithms: 'HS256', authJwtUserClaim: 'sub', authJwtEmailClaim: 'email' }, 'Unsupported NUXT_AUTH_JWT_ALGORITHMS value "HS256"'],
-    ['protocol-relative logout url', { authMode: 'jwt', authJwtHeader: 'Authorization', authJwtIssuer: issuer, authJwtAudience: 'app', authJwtJwksUrl: jwksUrl, authJwtAlgorithms: 'RS256', authJwtUserClaim: 'sub', authJwtEmailClaim: 'email', authJwtLogoutUrl: '//evil.example.com' }, 'NUXT_AUTH_JWT_LOGOUT_URL must not be a protocol-relative URL'],
-    ['javascript logout url', { authMode: 'jwt', authJwtHeader: 'Authorization', authJwtIssuer: issuer, authJwtAudience: 'app', authJwtJwksUrl: jwksUrl, authJwtAlgorithms: 'RS256', authJwtUserClaim: 'sub', authJwtEmailClaim: 'email', authJwtLogoutUrl: 'javascript:alert(1)' }, 'NUXT_AUTH_JWT_LOGOUT_URL must be an http(s) URL or a root-relative path'],
+    [
+      'missing header and cookie',
+      { authMode: 'jwt', authJwtHeader: '', authJwtCookie: '' },
+      'NUXT_AUTH_JWT_HEADER or NUXT_AUTH_JWT_COOKIE is required',
+    ],
+    [
+      'invalid header name',
+      { authMode: 'jwt', authJwtHeader: 'Bad Header' },
+      'NUXT_AUTH_JWT_HEADER is not a valid HTTP header name',
+    ],
+    [
+      'missing issuer',
+      {
+        authMode: 'jwt',
+        authJwtHeader: 'Authorization',
+        authJwtAudience: 'app',
+        authJwtJwksUrl: jwksUrl,
+      },
+      'NUXT_AUTH_JWT_ISSUER is required',
+    ],
+    [
+      'missing audience',
+      {
+        authMode: 'jwt',
+        authJwtHeader: 'Authorization',
+        authJwtIssuer: issuer,
+        authJwtJwksUrl: jwksUrl,
+      },
+      'NUXT_AUTH_JWT_AUDIENCE is required',
+    ],
+    [
+      'invalid jwks url',
+      {
+        authMode: 'jwt',
+        authJwtHeader: 'Authorization',
+        authJwtIssuer: issuer,
+        authJwtAudience: 'app',
+        authJwtJwksUrl: 'ftp://bad.example.com',
+      },
+      'NUXT_AUTH_JWT_JWKS_URL must be a valid http(s) URL',
+    ],
+    [
+      'symmetric algorithm',
+      {
+        authMode: 'jwt',
+        authJwtHeader: 'Authorization',
+        authJwtIssuer: issuer,
+        authJwtAudience: 'app',
+        authJwtJwksUrl: jwksUrl,
+        authJwtAlgorithms: 'HS256',
+        authJwtUserClaim: 'sub',
+        authJwtEmailClaim: 'email',
+      },
+      'Unsupported NUXT_AUTH_JWT_ALGORITHMS value "HS256"',
+    ],
+    [
+      'protocol-relative logout url',
+      {
+        authMode: 'jwt',
+        authJwtHeader: 'Authorization',
+        authJwtIssuer: issuer,
+        authJwtAudience: 'app',
+        authJwtJwksUrl: jwksUrl,
+        authJwtAlgorithms: 'RS256',
+        authJwtUserClaim: 'sub',
+        authJwtEmailClaim: 'email',
+        authJwtLogoutUrl: '//evil.example.com',
+      },
+      'NUXT_AUTH_JWT_LOGOUT_URL must not be a protocol-relative URL',
+    ],
+    [
+      'javascript logout url',
+      {
+        authMode: 'jwt',
+        authJwtHeader: 'Authorization',
+        authJwtIssuer: issuer,
+        authJwtAudience: 'app',
+        authJwtJwksUrl: jwksUrl,
+        authJwtAlgorithms: 'RS256',
+        authJwtUserClaim: 'sub',
+        authJwtEmailClaim: 'email',
+        authJwtLogoutUrl: 'javascript:alert(1)',
+      },
+      'NUXT_AUTH_JWT_LOGOUT_URL must be an http(s) URL or a root-relative path',
+    ],
   ])('rejects invalid configuration: %s', (_label, config, expectedMessage) => {
     expect(() => resolveJwtAuthConfig(config)).toThrow(expectedMessage)
   })
@@ -139,12 +216,18 @@ describe('jWT token validation', () => {
       alg: 'ES256',
       payload: { sub: undefined, email: undefined, uid: 'pomerium-u1', upn: 'bob@example.com' },
     })
-    await expect(verifyJwtAuthToken(esToken, {
-      ...baseVerifyConfig,
-      algorithms: ['ES256'],
-      userClaim: 'uid',
-      emailClaim: 'upn',
-    }, localJwks)).resolves.toEqual({
+    await expect(
+      verifyJwtAuthToken(
+        esToken,
+        {
+          ...baseVerifyConfig,
+          algorithms: ['ES256'],
+          userClaim: 'uid',
+          emailClaim: 'upn',
+        },
+        localJwks,
+      ),
+    ).resolves.toEqual({
       kind: 'user',
       userID: 'pomerium-u1',
       userEmail: 'bob@example.com',
@@ -152,21 +235,43 @@ describe('jWT token validation', () => {
   })
 
   it('never promotes an email-less token to admin unless serviceClaim is explicitly configured and matched', async () => {
-    const userWithoutEmailScope = await createToken({ payload: { sub: 'human-without-email', email: undefined } })
-    await expect(verifyJwtAuthToken(userWithoutEmailScope, baseVerifyConfig, localJwks)).resolves.toBeNull()
-    await expect(verifyJwtAuthToken(userWithoutEmailScope, { ...baseVerifyConfig, serviceClaim: 'common_name' }, localJwks)).resolves.toBeNull()
+    const userWithoutEmailScope = await createToken({
+      payload: { sub: 'human-without-email', email: undefined },
+    })
+    await expect(
+      verifyJwtAuthToken(userWithoutEmailScope, baseVerifyConfig, localJwks),
+    ).resolves.toBeNull()
+    await expect(
+      verifyJwtAuthToken(
+        userWithoutEmailScope,
+        { ...baseVerifyConfig, serviceClaim: 'common_name' },
+        localJwks,
+      ),
+    ).resolves.toBeNull()
 
     const serviceToken = await createToken({
       payload: { sub: '', email: undefined, common_name: 'cf-service-client-id' },
     })
-    await expect(verifyJwtAuthToken(serviceToken, { ...baseVerifyConfig, serviceClaim: 'common_name' }, localJwks)).resolves.toEqual({
+    await expect(
+      verifyJwtAuthToken(
+        serviceToken,
+        { ...baseVerifyConfig, serviceClaim: 'common_name' },
+        localJwks,
+      ),
+    ).resolves.toEqual({
       kind: 'service',
     })
 
     const blankEmailServiceToken = await createToken({
       payload: { sub: '', email: '', common_name: 'cf-service-client-id' },
     })
-    await expect(verifyJwtAuthToken(blankEmailServiceToken, { ...baseVerifyConfig, serviceClaim: 'common_name' }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyJwtAuthToken(
+        blankEmailServiceToken,
+        { ...baseVerifyConfig, serviceClaim: 'common_name' },
+        localJwks,
+      ),
+    ).resolves.toBeNull()
   })
 
   it.each([
@@ -182,14 +287,38 @@ describe('jWT token validation', () => {
   })
 
   it('rejects mismatched issuer, audience, algorithm, expiration, or signature', async () => {
-    await expect(verifyJwtAuthToken(await createToken({ iss: 'https://auth.example.com/application/o/slite' }), baseVerifyConfig, localJwks)).resolves.toBeNull()
-    await expect(verifyJwtAuthToken(await createToken({ aud: 'other-app' }), baseVerifyConfig, localJwks)).resolves.toBeNull()
-    await expect(verifyJwtAuthToken(await createToken({ alg: 'ES256' }), baseVerifyConfig, localJwks)).resolves.toBeNull()
-    await expect(verifyJwtAuthToken(await createToken({ exp: Math.floor(Date.now() / 1000) - 60 }), baseVerifyConfig, localJwks)).resolves.toBeNull()
-    await expect(verifyJwtAuthToken(await createToken({ omitExp: true }), baseVerifyConfig, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyJwtAuthToken(
+        await createToken({ iss: 'https://auth.example.com/application/o/slite' }),
+        baseVerifyConfig,
+        localJwks,
+      ),
+    ).resolves.toBeNull()
+    await expect(
+      verifyJwtAuthToken(await createToken({ aud: 'other-app' }), baseVerifyConfig, localJwks),
+    ).resolves.toBeNull()
+    await expect(
+      verifyJwtAuthToken(await createToken({ alg: 'ES256' }), baseVerifyConfig, localJwks),
+    ).resolves.toBeNull()
+    await expect(
+      verifyJwtAuthToken(
+        await createToken({ exp: Math.floor(Date.now() / 1000) - 60 }),
+        baseVerifyConfig,
+        localJwks,
+      ),
+    ).resolves.toBeNull()
+    await expect(
+      verifyJwtAuthToken(await createToken({ omitExp: true }), baseVerifyConfig, localJwks),
+    ).resolves.toBeNull()
 
     const otherKey = await generateKeyPair('RS256')
-    await expect(verifyJwtAuthToken(await createToken({ key: otherKey.privateKey }), baseVerifyConfig, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyJwtAuthToken(
+        await createToken({ key: otherKey.privateKey }),
+        baseVerifyConfig,
+        localJwks,
+      ),
+    ).resolves.toBeNull()
   })
 
   it('fails closed when JWKS retrieval throws', async () => {
@@ -203,7 +332,12 @@ describe('jWT token validation', () => {
 
 describe('jWT identity mapping and CSRF safety', () => {
   it('maps user and service identities accurately', () => {
-    expect(mapJwtIdentity({ kind: 'user', userID: 'u1', userEmail: 'alice@example.com' }, 'slite.example.com')).toEqual({
+    expect(
+      mapJwtIdentity(
+        { kind: 'user', userID: 'u1', userEmail: 'alice@example.com' },
+        'slite.example.com',
+      ),
+    ).toEqual({
       authMethod: 'access-user',
       userID: 'u1',
       userEmail: 'alice@example.com',
@@ -216,38 +350,48 @@ describe('jWT identity mapping and CSRF safety', () => {
   })
 
   it('enforces CSRF protection on cross-site and originless cookie writes while permitting header writes', () => {
-    expect(isJwtRequestSafe({
-      method: 'GET',
-      source: 'cookie',
-      requestOrigin: 'https://slite.example.com',
-      secFetchSite: 'cross-site',
-    })).toBe(false)
+    expect(
+      isJwtRequestSafe({
+        method: 'GET',
+        source: 'cookie',
+        requestOrigin: 'https://slite.example.com',
+        secFetchSite: 'cross-site',
+      }),
+    ).toBe(false)
 
-    expect(isJwtRequestSafe({
-      method: 'POST',
-      source: 'header',
-      origin: 'https://attacker.example.com',
-      requestOrigin: 'https://slite.example.com',
-    })).toBe(false)
+    expect(
+      isJwtRequestSafe({
+        method: 'POST',
+        source: 'header',
+        origin: 'https://attacker.example.com',
+        requestOrigin: 'https://slite.example.com',
+      }),
+    ).toBe(false)
 
-    expect(isJwtRequestSafe({
-      method: 'POST',
-      source: 'cookie',
-      requestOrigin: 'https://slite.example.com',
-    })).toBe(false)
+    expect(
+      isJwtRequestSafe({
+        method: 'POST',
+        source: 'cookie',
+        requestOrigin: 'https://slite.example.com',
+      }),
+    ).toBe(false)
 
-    expect(isJwtRequestSafe({
-      method: 'POST',
-      source: 'header',
-      requestOrigin: 'https://slite.example.com',
-    })).toBe(true)
+    expect(
+      isJwtRequestSafe({
+        method: 'POST',
+        source: 'header',
+        requestOrigin: 'https://slite.example.com',
+      }),
+    ).toBe(true)
 
-    expect(isJwtRequestSafe({
-      method: 'POST',
-      source: 'cookie',
-      origin: 'https://slite.example.com',
-      requestOrigin: 'https://slite.example.com',
-      secFetchSite: 'same-origin',
-    })).toBe(true)
+    expect(
+      isJwtRequestSafe({
+        method: 'POST',
+        source: 'cookie',
+        origin: 'https://slite.example.com',
+        requestOrigin: 'https://slite.example.com',
+        secFetchSite: 'same-origin',
+      }),
+    ).toBe(true)
   })
 })

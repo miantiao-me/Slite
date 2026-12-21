@@ -1,0 +1,73 @@
+---
+title: 访问分析与近实时视图
+description: 借助本地 DuckDB 分析引擎监控短链接表现、查看多维访问指标、浏览近实时交互地球并导出 CSV 报表。
+---
+
+Slite 内置基于 [DuckDB](https://duckdb.org/) 的本地访问分析引擎。所有访问事件均存储在本地的 `/data/analytics.duckdb` 文件中，无需依赖任何第三方服务、云平台账号或外部 API 密钥。
+
+![Slite 仪表盘统计总览](/images/slite.cool_dashboard.png)
+
+## 记录的数据维度
+
+每次短链接访问事件会记录以下信息：
+
+- **网络层面：** 完整的客户端 IP 地址、请求域名（Host）、来源站点（Referer Host）以及来自 `Accept-Language` 的首选语言。
+- **客户端环境：** 解析出的浏览器名称、操作系统以及设备类型（桌面、移动端、平板）。
+- **地理位置：** 根据本地 GeoIP 数据库解析出的国家/地区、省州、城市及大致经纬度坐标。
+
+<Callout type="warn" title="个人数据隐私与留存政策">
+  由于 Slite 完整记录了客户端 IP 地址，请将 `/data/analytics.duckdb` 视为包含个人数据的文件妥善保管。
+
+  默认情况下，访问事件会一直在 `/data/analytics.duckdb` 中永久保留。如需限制数据库体积并按期清理历史日志，可设置 `SLITE_ANALYTICS_RETENTION`（如 `30d`、`6m` 或 `1y`），在启动时及每 24 小时自动清理超期事件，详见[配置参考](/zh-CN/configuration)。运维人员应根据自身适用的合规要求制定并公示数据留存和用户告知政策。
+</Callout>
+
+如需从访问统计与[点击 Webhook](/zh-CN/configuration/webhooks) 中剔除爬虫与机器人流量，请设置 `SLITE_DISABLE_BOT_ACCESS_LOG=true`。
+
+## UTM 归因
+
+可通过 `/event?utm_source=wechat&utm_campaign=spring` 与 `/event?utm_source=xhs&utm_campaign=spring` 对比同一短链在不同渠道或海报上的效果。即使关闭了查询参数透传，Slite 仍会从访问短链的请求中读取这两个参数；目标 URL 上附带的 UTM 参数不会计入，点击 Webhook 负载也保持不变。
+
+在 **UTM 来源** 或 **UTM 活动** 面板中点击任意项即可按该值筛选看板。支持同时组合两个筛选条件、复制分享带筛选参数的看板 URL，或分别清除单个筛选。**(无)** 包含未带标签的访问以及启用 UTM 统计前的历史记录。
+
+Slite 取每个参数的首次出现值，移除控制字符、去除首尾空白，并最多保留 128 个 UTF-16 码元。筛选区分大小写，并将逗号视为标签内容的一部分。
+
+## 仪表盘统计功能
+
+仪表盘通过聚合查询本地 DuckDB 数据，并使用 Bklit UI 图表组件（`AreaChart`、`BarChart`、`HeatmapChart`、`ChoroplethChart` 与 `GlobeChart`）展示多维报表：
+
+- 访问总量、独立访客趋势与 7×24 活跃分布热力图。
+- 热门来源站点与搜索引流域名。
+- 设备类型、浏览器、操作系统及地理分布图表和排行列表。
+- 支持按短链码、域名、时间跨度、国家、设备、来源及 UTM 参数进行组合筛选。
+
+![Slite 单链接访问分析](/images/slite.cool_dashboard_link_slug.png)
+
+受保护的 `GET /api/logs/events` 接口向仪表盘提供最近访问记录，且会在输出时脱敏剔除 IP 地址字段。
+
+## 地理位置解析与 GeoIP
+
+地理分布图表依赖本地加载的 GeoIP 数据库：
+
+- 官方 Docker 发布镜像已内置 **DB-IP City Lite** 数据库（遵循 CC BY 4.0 许可），国家、地区、城市与坐标分析开箱即用。
+- City Lite 数据库不包含时区与邮政编码信息，Slite 绝不会无据推测或虚构时区数据。
+- 若环境中未找到有效数据库，查询会遵循**平稳回退**机制：地理字段保持留空，短链接重定向与核心统计照常进行。
+
+数据库加载优先级说明见 [Docker 部署 — GeoIP 数据库](/zh-CN/deployment/docker)。
+
+## 近实时交互地球视图
+
+实时仪表盘通过 `GlobeChart` 提供交互式 3D/2D 地球视图，动态展示全球各地的城市访问脉冲与实时事件流。
+
+![Slite 近实时地球视图](/images/slite.cool_dashboard_realtime.png)
+
+<Callout type="info" title="并非 WebSocket 长连接">
+  该实时界面并未采用 WebSocket 或 SSE 协议。仪表盘大约每 10 秒轮询一次 DuckDB 抓取最新增量事件，并通过前端有界队列以大约每秒一条的节奏平滑回放动画。
+
+  点击暂停或切换离开浏览器标签页时，轮询、回放队列与地球动画均会自动暂停。
+</Callout>
+
+## 统计报表导出
+
+你可以在仪表盘中直接下载根据当前筛选条件生成的 CSV 报表文件，亦可通过统计导出 API 获取。CSV 导出包含短链码、目标 URL、访客数、点击量以及主要来源等聚合汇总。
+
+短链接本身的配置导出为独立功能，详见[导入与导出](/zh-CN/features/import-export)。

@@ -1,0 +1,119 @@
+---
+title: Configuration Reference
+description: Every supported Slite environment variable — core settings, JWT gateway auth, optional AI, public overrides, runtime behaviors, and advanced defaults.
+---
+
+All environment variables are strings. Boolean switches accept `true` and `false`. Sections below match [`.env.example`](https://github.com/miantiao-me/Slite/blob/master/.env.example). Restart the Node.js process or recreate the Docker container after modifying configuration.
+
+## Core configuration
+
+| Variable                | Default | Purpose                                                                                                                                                                    |
+| ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SLITE_SITE_TOKEN`      | Empty   | Dashboard and API authentication token (at least 8 characters, no whitespace). When unset, generates an in-memory random token so static bearer-token login stays disabled. |
+| `SLITE_DATA_DIR`        | `/data` | Writable local persistent directory where SQLite, DuckDB, images, and backups reside (`./data` in `pnpm dev`).                                                             |
+| `SLITE_TRUST_PROXY`     | `false` | Set to `true` only when running behind a trusted reverse proxy that strips or rewrites untrusted incoming forwarding headers.                                              |
+| `SLITE_CLIENT_IP_HEADER` | Empty  | Optional proxy header containing the client IP (e.g. `CF-Connecting-IP`). When set, trusts only this header ahead of `X-Forwarded-For`.                                    |
+| `SLITE_GEOIP_PATH`      | Empty   | Optional path to an MMDB database file. Takes precedence over `/data/geoip.mmdb` and the bundled DB-IP City Lite database.                                                 |
+
+<Callout type="warn" title="Set SLITE_SITE_TOKEN in production">
+  Always configure an explicit `SLITE_SITE_TOKEN` in production (unless you intentionally run pure `SLITE_AUTH_MODE=jwt` with no static bearer tokens). It must be at least 8 characters long and contain no whitespace. Without it, Slite generates an ephemeral random token in memory that is never logged or written to disk; public links still resolve, while static bearer-token login is refused.
+</Callout>
+
+## JWT gateway authentication
+
+Set `SLITE_AUTH_MODE=jwt` to authenticate users through a standard JWT or OIDC gateway (Cloudflare Access, Authentik, Pomerium, OAuth2-Proxy, Traefik/Envoy OIDC) and isolate links and analytics per user email. See [JWT Gateway Authentication](/configuration/jwt-auth).
+
+| Variable                       | Default                   | Purpose                                                                                             |
+| ------------------------------ | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `SLITE_AUTH_MODE`              | `token`                   | `token` (single-admin site token) or `jwt` (gateway JWT + multi-user isolation).                    |
+| `SLITE_AUTH_JWT_HEADER`        | `Cf-Access-Jwt-Assertion` | Request header carrying the JWT (`Bearer ` prefix stripped automatically).                          |
+| `SLITE_AUTH_JWT_COOKIE`        | Empty                     | Optional cookie carrying the JWT (e.g. `CF_Authorization`).                                         |
+| `SLITE_AUTH_JWT_ISSUER`        | Empty                     | Expected JWT `iss` claim (required in `jwt` mode).                                                  |
+| `SLITE_AUTH_JWT_AUDIENCE`      | Empty                     | Comma-separated expected JWT `aud` values (required in `jwt` mode).                                 |
+| `SLITE_AUTH_JWT_JWKS_URL`      | Empty                     | HTTP(S) JWKS URL used to verify asymmetric signatures (required in `jwt` mode).                     |
+| `SLITE_AUTH_JWT_ALGORITHMS`    | `RS256`                   | Comma-separated asymmetric algorithms (`RS256/384/512`, `PS256/384/512`, `ES256/384/512`, `EdDSA`). |
+| `SLITE_AUTH_JWT_USER_CLAIM`    | `sub`                     | Top-level claim mapped to `userID`.                                                                 |
+| `SLITE_AUTH_JWT_EMAIL_CLAIM`   | `email`                   | Top-level claim mapped to `userEmail` for link ownership.                                           |
+| `SLITE_AUTH_JWT_SERVICE_CLAIM` | Empty                     | Optional claim identifying non-human service tokens granted `root` admin access.                    |
+| `SLITE_AUTH_JWT_LOGOUT_URL`    | Empty                     | Optional gateway logout path or HTTP(S) URL.                                                        |
+| `SLITE_ADMIN_EMAILS`           | Empty                     | Comma-separated emails granted full admin access in `jwt` mode.                                     |
+
+## Optional AI
+
+AI capabilities are completely disabled until **both** `SLITE_AI_BASE_URL` and `SLITE_AI_MODEL` are set. While unset, AI endpoints return HTTP `501` without making external requests. See [Optional AI](/features/ai).
+
+| Variable             | Default  | Purpose                                                                                                    |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `SLITE_AI_BASE_URL`  | Empty    | OpenAI-compatible API base URL, including any required path prefix (e.g. `https://api.openai.com/v1`).     |
+| `SLITE_AI_MODEL`     | Empty    | Model identifier supported by your provider (e.g. `gpt-4o-mini`).                                          |
+| `SLITE_AI_API_KEY`   | Empty    | Provider API key; may be left empty when using local or self-hosted models that require no authentication. |
+| `SLITE_AI_PROMPT`    | Built-in | Custom prompt for the short-code assistant. Must retain the `{slugRegex}` placeholder.                     |
+| `SLITE_AI_OG_PROMPT` | Built-in | Custom prompt for generating OpenGraph social preview titles and descriptions.                             |
+
+## Public overrides
+
+Served to the dashboard at runtime via the unauthenticated `GET /api/config` endpoint (restart the process or recreate the container after changing them):
+
+| Variable                    | Default | Purpose                                                                                                                                              |
+| --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SLITE_PREVIEW_MODE`        | `false` | Read-only demo mode: link edits and deletions are disabled, and new links expire automatically after 5 minutes.                                      |
+| `SLITE_SLUG_DEFAULT_LENGTH` | `6`     | Character length of auto-generated random short codes.                                                                                               |
+| `SLITE_IMPORT_BATCH_LIMIT`  | `50`    | Dashboard import batch chunk size; each batch request sends at most half this number (default `25` records). Export page size is fixed at `50`.      |
+| `SLITE_MAX_URL_LENGTH`      | `16384` | Maximum target URL length in characters (`256`–`24000`).                                                                                             |
+| `SLITE_HOME_URL`            | Empty   | Non-empty URL redirects `/`; empty shows the built-in Slite homepage.                                                                                |
+| `SLITE_DOMAINS`             | Empty   | Comma-separated custom domains (for example `go.example.com,s.example.com`) for multi-domain links and analytics filters.                            |
+| `SLITE_LINK_PROXY_ENABLED`  | `false` | `true` allows links to opt into [reverse proxy mode](/features/links#reverse-proxy-mode); when off, stored proxy links fall back to plain redirects. |
+
+## Optional runtime configuration
+
+| Variable                   | Default | Purpose                                                                                                         |
+| -------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `SLITE_NOT_FOUND_REDIRECT` | Empty   | Destination URL for unknown short codes (**always HTTP 302**).                                                  |
+| `SLITE_SAFE_BROWSING_DOH`  | Empty   | DNS-over-HTTPS JSON endpoint for unsafe-link verification (e.g. `https://family.cloudflare-dns.com/dns-query`). |
+| `SLITE_WEBHOOK_URL`        | Empty   | HTTP(S) endpoint URL for asynchronous [click webhooks](/configuration/webhooks).                                |
+| `SLITE_WEBHOOK_SECRET`     | Empty   | HMAC signing secret for webhooks. Must start with `whsec_`.                                                     |
+
+## Advanced defaults
+
+| Variable                           | Default | Purpose                                                                                                                                                                                 |
+| ---------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SLITE_REDIRECT_STATUS_CODE`       | `301`   | HTTP status code for successful short-link redirects (`301`, `302`, `307`, or `308`). Unknown-slug redirects remain `302`.                                                              |
+| `SLITE_REDIRECT_WITH_QUERY`        | `false` | `true` appends visitor query strings (e.g. `?utm_source=...`) to the destination URL.                                                                                                   |
+| `SLITE_REDIRECT_NO_STORE`          | `false` | `true` instructs browsers not to cache short-link redirect responses (`Cache-Control: no-store`).                                                                                       |
+| `SLITE_CASE_SENSITIVE`             | `false` | `true` treats custom short codes as case-sensitive (`Docs` ≠ `docs`). Auto-generated codes remain lowercase.                                                                            |
+| `SLITE_IMPORT_REQUEST_LIMIT`       | `100`   | Maximum number of links accepted in a single `POST /api/link/import` request.                                                                                                           |
+| `SLITE_LIST_QUERY_LIMIT`           | `500`   | Maximum number of records returned in dashboard list queries.                                                                                                                           |
+| `SLITE_DISABLE_BOT_ACCESS_LOG`     | `false` | `true` drops detected bot traffic from DuckDB analytics and click webhook events.                                                                                                       |
+| `SLITE_DISABLE_AUTO_BACKUP`        | `false` | `true` disables automatic link backups (scheduled every 24 hours after startup). The latest 30 automatic backups are retained; manual backups are never removed automatically.          |
+| `SLITE_DISABLE_OG`                 | `false` | `true` disables social media OpenGraph preview cards globally (can be overridden per link).                                                                                             |
+| `SLITE_EXPIRED_LINK_RETENTION_DAYS`| Empty   | Days to retain expired links before daily cleanup (`0` deletes on next run); empty disables cleanup.                                                                                    |
+| `SLITE_ANALYTICS_RETENTION`        | Empty   | Optional retention window for DuckDB access logs (e.g. `30d`, `6m`, `1y`). Empty keeps all events indefinitely.                                                                         |
+
+### Expired link retention
+
+Set `SLITE_EXPIRED_LINK_RETENTION_DAYS=30` to permanently delete links once they have been expired for 30 days. Unset or empty disables cleanup. Only non-negative integers are accepted; `0` deletes expired links on the next run. Invalid values skip cleanup and log a warning.
+
+Cleanup runs every 24 hours after storage initialization, independently of automatic backups. The process must remain running for the scheduled interval. Active and permanent links are preserved; existing backups are unchanged.
+
+### Access log retention
+
+Set `SLITE_ANALYTICS_RETENTION` to prune old DuckDB access events and keep `/data/analytics.duckdb` bounded over time (for example `30d`, `6m`, or `1y`). Unset or empty keeps all access logs indefinitely. Accepted units are days (`d`, `day`, `days`, up to `36500`), months (`m`, `mo`, `month`, `months`, up to `1200`), and years (`y`, `yr`, `year`, `years`, up to `100`) with a positive integer count. Invalid values skip cleanup and log a warning.
+
+When enabled, cleanup runs once after DuckDB initializes at startup and every 24 hours thereafter, issuing a `CHECKPOINT` whenever rows are deleted so freed blocks are reused by subsequent events.
+
+## Build-time configuration
+
+| Variable        | Default | Purpose                                                                                                                                           |
+| --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SLITE_API_CORS`| `false` | Source builds and `pnpm dev` only: setting exactly `true` enables CORS on `/api/**`. Baked into the server build; has no effect on GHCR releases. |
+
+## Legacy variable compatibility
+
+Upgrading from an older Slite release? Every `SLITE_*` runtime variable automatically falls back to legacy `NITRO_*`, `NUXT_PUBLIC_*`, and `NUXT_*` names (for example `NUXT_SITE_TOKEN`, `NUXT_PUBLIC_DOMAINS`, or `NUXT_HOME_URL`), and `SLITE_API_CORS` falls back to `NUXT_API_CORS`, so existing `.env` files keep working without immediate renames.
+
+## Security and storage best practices
+
+- **Keep `/data` private:** Never expose the data directory through static web servers or public reverse proxy paths.
+- **Single process:** Run only one Node.js process per persistent data directory. Do not run clustered instances against the same SQLite or DuckDB files.
+- **Docker Compose environment precedence:** Compose applies shell variables over `.env`, and `.env` over the default values specified in `compose.yaml`.
+- **Proxy trust:** Only enable `SLITE_TRUST_PROXY=true` if your deployment sits strictly behind a reverse proxy that overwrites incoming client IP headers.

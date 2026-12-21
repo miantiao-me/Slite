@@ -1,7 +1,10 @@
-import type { H3Event } from 'h3'
 import { generateText } from '@xsai/generate-text'
 import { APICallError } from '@xsai/shared'
 import { destr } from 'destr'
+import type { H3Event } from 'nitro/h3'
+import { createError } from 'nitro/h3'
+
+import { getRuntimeConfig } from '../config/runtime'
 
 export interface AiMessage {
   role: 'system' | 'user' | 'assistant'
@@ -9,7 +12,7 @@ export interface AiMessage {
 }
 
 export function requireAiConfig(event: H3Event) {
-  const config = useRuntimeConfig(event)
+  const config = getRuntimeConfig(event)
   if (!config.aiBaseUrl || !config.aiModel)
     throw createError({ status: 501, statusText: 'AI not enabled' })
   return config
@@ -43,13 +46,11 @@ export async function generateAiText(event: H3Event, messages: AiMessage[]): Pro
     try {
       const { text } = await generateText({ ...base, ...extra })
       return text ?? ''
-    }
-    catch (error) {
+    } catch (error) {
       lastError = error
-      const isArgumentError = error instanceof APICallError
-        && (error.statusCode === 400 || error.statusCode === 422)
-      if (!isArgumentError)
-        throw error
+      const isArgumentError =
+        error instanceof APICallError && (error.statusCode === 400 || error.statusCode === 422)
+      if (!isArgumentError) throw error
     }
   }
   throw lastError
@@ -73,11 +74,10 @@ function stripCodeFence(content: string): string {
 }
 
 export function parseAiResponse(content: string): Record<string, unknown> {
-  if (!content.trim())
-    return {}
+  if (!content.trim()) return {}
 
   const parsed = destr(stripCodeFence(content))
   return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-    ? parsed as Record<string, unknown>
+    ? (parsed as Record<string, unknown>)
     : {}
 }

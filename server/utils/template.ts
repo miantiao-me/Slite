@@ -1,6 +1,9 @@
-import type { Link } from '#shared/schemas/link'
 import { escape } from 'es-toolkit/string'
 import { parseURL } from 'ufo'
+
+import type { Link } from '#shared/schemas/link'
+
+import { REDIRECT_TRANSLATIONS, type RedirectLocale } from './redirect-i18n'
 
 const CLOAKING_IFRAME_SANDBOX = [
   'allow-scripts',
@@ -27,33 +30,48 @@ function buildMetaTags(link: Link, baseUrl: string, options: { disableOg?: boole
   const faviconUrl = resolveAssetUrl(link.favicon, baseUrl)
 
   if (options.disableOg) {
-    const tags = [
-      '<meta name="robots" content="noindex, nofollow">',
-      link.description ? `<meta name="description" content="${escape(link.description)}">` : '',
-    ].filter(Boolean).join('\n    ') + buildFaviconTag(faviconUrl)
+    const tags =
+      [
+        '<meta name="robots" content="noindex, nofollow">',
+        link.description ? `<meta name="description" content="${escape(link.description)}">` : '',
+      ]
+        .filter(Boolean)
+        .join('\n    ') + buildFaviconTag(faviconUrl)
     return { title, tags }
   }
 
   const imageUrl = resolveAssetUrl(link.image, baseUrl)
   const twitterCard = imageUrl ? 'summary_large_image' : 'summary'
 
-  const tags = [
-    link.description ? `<meta name="description" content="${escape(link.description)}">` : '',
-    `<meta property="og:type" content="website">`,
-    `<meta property="og:url" content="${escape(baseUrl)}/${escape(link.slug)}">`,
-    `<meta property="og:title" content="${escape(title)}">`,
-    link.description ? `<meta property="og:description" content="${escape(link.description)}">` : '',
-    imageUrl ? `<meta property="og:image" content="${escape(imageUrl)}">` : '',
-    `<meta name="twitter:card" content="${twitterCard}">`,
-    `<meta name="twitter:title" content="${escape(title)}">`,
-    link.description ? `<meta name="twitter:description" content="${escape(link.description)}">` : '',
-    imageUrl ? `<meta name="twitter:image" content="${escape(imageUrl)}">` : '',
-  ].filter(Boolean).join('\n    ') + buildFaviconTag(faviconUrl)
+  const tags =
+    [
+      link.description ? `<meta name="description" content="${escape(link.description)}">` : '',
+      `<meta property="og:type" content="website">`,
+      `<meta property="og:url" content="${escape(baseUrl)}/${escape(link.slug)}">`,
+      `<meta property="og:title" content="${escape(title)}">`,
+      link.description
+        ? `<meta property="og:description" content="${escape(link.description)}">`
+        : '',
+      imageUrl ? `<meta property="og:image" content="${escape(imageUrl)}">` : '',
+      `<meta name="twitter:card" content="${twitterCard}">`,
+      `<meta name="twitter:title" content="${escape(title)}">`,
+      link.description
+        ? `<meta name="twitter:description" content="${escape(link.description)}">`
+        : '',
+      imageUrl ? `<meta name="twitter:image" content="${escape(imageUrl)}">` : '',
+    ]
+      .filter(Boolean)
+      .join('\n    ') + buildFaviconTag(faviconUrl)
 
   return { title, tags }
 }
 
-export function generateCloakingHtml(link: Link, targetUrl: string, baseUrl: string, options: { disableOg?: boolean } = {}): string {
+export function generateCloakingHtml(
+  link: Link,
+  targetUrl: string,
+  baseUrl: string,
+  options: { disableOg?: boolean } = {},
+): string {
   const { title, tags } = buildMetaTags(link, baseUrl, options)
 
   return `<!DOCTYPE html>
@@ -123,7 +141,11 @@ interface UnsafeWarningHtmlOptions {
   favicon?: string
 }
 
-export function generateUnsafeWarningHtml(slug: string, targetUrl: string, options: UnsafeWarningHtmlOptions = {}): string {
+export function generateUnsafeWarningHtml(
+  slug: string,
+  targetUrl: string,
+  options: UnsafeWarningHtmlOptions = {},
+): string {
   const { password, locale = 'en-US', favicon } = options
   const t = REDIRECT_TRANSLATIONS[locale]
   return `<!DOCTYPE html>

@@ -1,20 +1,24 @@
-import type { H3Event } from 'h3'
-import type { RawBuilder } from 'kysely'
-import type { FilterQuery } from '#shared/schemas/query'
-import type { BlobsKey } from './access-log'
 import { eq } from 'drizzle-orm'
-import { createError } from 'h3'
+import type { RawBuilder } from 'kysely'
 import { sql } from 'kysely'
+import type { H3Event } from 'nitro/h3'
+import { createError } from 'nitro/h3'
+
+import type { FilterQuery } from '#shared/schemas/query'
+
 import { links } from '../database/schema'
 import { getDatabase } from '../database/sqlite'
+import type { BlobsKey } from './access-log'
 import { blobsMap, logsMap } from './access-log'
 import { getOwnerScope } from './ownership'
 
 function queryValues(value: string, omitEmpty = false): string[] {
-  if ([...value].some((character) => {
-    const code = character.charCodeAt(0)
-    return code <= 0x1F || code === 0x7F
-  })) {
+  if (
+    [...value].some((character) => {
+      const code = character.charCodeAt(0)
+      return code <= 0x1f || code === 0x7f
+    })
+  ) {
     throw new Error('Analytics filters must not contain control characters')
   }
 
@@ -26,24 +30,31 @@ function inFilter(column: string, values: string[]): RawBuilder<boolean> {
   return sql<boolean>`${sql.ref(column)} in (${sql.join(values)})`
 }
 
-export function buildAnalyticsOwnerFilter(event: H3Event, id: FilterQuery['id']): RawBuilder<boolean> | undefined {
+export function buildAnalyticsOwnerFilter(
+  event: H3Event,
+  id: FilterQuery['id'],
+): RawBuilder<boolean> | undefined {
   const scope = getOwnerScope(event)
-  if (scope.admin)
-    return
+  if (scope.admin) return
 
   const requestedIds = new Set(id ? queryValues(id, true) : [])
-  const ownedLinks = getDatabase().select({ id: links.id, slug: links.slug }).from(links).where(eq(links.ownerEmail, scope.email)).all()
-  const matchingLinks = requestedIds.size ? ownedLinks.filter(link => requestedIds.has(link.id)) : ownedLinks
-  const linksById = Map.groupBy(matchingLinks, link => link.id)
+  const ownedLinks = getDatabase()
+    .select({ id: links.id, slug: links.slug })
+    .from(links)
+    .where(eq(links.ownerEmail, scope.email))
+    .all()
+  const matchingLinks = requestedIds.size
+    ? ownedLinks.filter((link) => requestedIds.has(link.id))
+    : ownedLinks
+  const linksById = Map.groupBy(matchingLinks, (link) => link.id)
 
   if (requestedIds.size > linksById.size)
     throw createError({ status: 404, statusText: 'Not Found' })
-  if (!linksById.size)
-    return sql<boolean>`1 = 0`
+  if (!linksById.size) return sql<boolean>`1 = 0`
 
   // Link IDs can be supplied by callers. Match each ID to its owned slugs.
   const matches = Array.from(linksById, ([linkId, records]) => {
-    const slugs = records.map(record => record.slug)
+    const slugs = records.map((record) => record.slug)
     return sql<boolean>`(index1 = ${linkId} and ${inFilter(logsMap.slug!, slugs)})`
   })
   return sql<boolean>`(${sql.join(matches, sql` or `)})`
@@ -53,8 +64,7 @@ export function buildAnalyticsFilter(query: FilterQuery): RawBuilder<boolean> | 
   const filters: RawBuilder<boolean>[] = []
   if (query.id) {
     const ids = queryValues(query.id, true)
-    if (ids.length)
-      filters.push(inFilter('index1', ids))
+    if (ids.length) filters.push(inFilter('index1', ids))
   }
 
   const blobKeys = Object.keys(blobsMap) as BlobsKey[]
@@ -64,8 +74,7 @@ export function buildAnalyticsFilter(query: FilterQuery): RawBuilder<boolean> | 
     // UTM labels can contain commas. Empty labels select untagged visits.
     if ((queryKey === 'utm_source' || queryKey === 'utm_campaign') && typeof value === 'string')
       filters.push(sql<boolean>`${sql.ref(blobKey)} = ${value}`)
-    else if (typeof value === 'string' && value)
-      filters.push(inFilter(blobKey, queryValues(value)))
+    else if (typeof value === 'string' && value) filters.push(inFilter(blobKey, queryValues(value)))
   }
 
   if (query.startAt !== undefined) {

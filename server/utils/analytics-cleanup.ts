@@ -27,24 +27,31 @@ const RETENTION_UNIT_ALIASES: Record<string, AnalyticsRetentionUnit> = {
 }
 
 export function parseAnalyticsRetention(retention: unknown): AnalyticsRetention | undefined {
-  if (retention === undefined || retention === null)
-    return undefined
+  if (retention === undefined || retention === null) return undefined
 
   if (typeof retention !== 'string') {
-    console.warn('[analytics-cleanup] NUXT_ANALYTICS_RETENTION must be a positive integer followed by d, m, or y (e.g. 30d, 6m, 1y); skipping cleanup')
+    console.warn(
+      '[analytics-cleanup] NUXT_ANALYTICS_RETENTION must be a positive integer followed by d, m, or y (e.g. 30d, 6m, 1y); skipping cleanup',
+    )
     return undefined
   }
 
   const value = retention.trim()
-  if (!value)
-    return undefined
+  if (!value) return undefined
 
   const match = /^(\d+)\s*([a-z]+)$/i.exec(value)
   const amount = match ? Number(match[1]) : Number.NaN
   const unit = match ? RETENTION_UNIT_ALIASES[match[2]!.toLowerCase()] : undefined
 
-  if (!unit || !Number.isSafeInteger(amount) || amount < 1 || amount > MAX_RETENTION_BY_UNIT[unit]) {
-    console.warn('[analytics-cleanup] NUXT_ANALYTICS_RETENTION must be a positive integer followed by d, m, or y (e.g. 30d, 6m, 1y); skipping cleanup')
+  if (
+    !unit ||
+    !Number.isSafeInteger(amount) ||
+    amount < 1 ||
+    amount > MAX_RETENTION_BY_UNIT[unit]
+  ) {
+    console.warn(
+      '[analytics-cleanup] NUXT_ANALYTICS_RETENTION must be a positive integer followed by d, m, or y (e.g. 30d, 6m, 1y); skipping cleanup',
+    )
     return undefined
   }
 
@@ -59,8 +66,7 @@ async function runCleanup(parsed: AnalyticsRetention): Promise<number> {
 
 export async function cleanupAnalyticsEvents(retention: unknown): Promise<number> {
   const parsed = parseAnalyticsRetention(retention)
-  if (!parsed)
-    return 0
+  if (!parsed) return 0
   return runCleanup(parsed)
 }
 
@@ -68,19 +74,18 @@ let cleanupTimer: ReturnType<typeof setInterval> | undefined
 let runningCleanup: Promise<unknown> | undefined
 
 function triggerCleanup(parsed: AnalyticsRetention): void {
-  if (runningCleanup)
-    return
+  if (runningCleanup) return
   runningCleanup = runCleanup(parsed)
-    .catch(error => console.error('[analytics-cleanup] Scheduled cleanup failed', error))
-    .finally(() => { runningCleanup = undefined })
+    .catch((error) => console.error('[analytics-cleanup] Scheduled cleanup failed', error))
+    .finally(() => {
+      runningCleanup = undefined
+    })
 }
 
 export function startAutomaticAnalyticsCleanup(retention: unknown): void {
-  if (cleanupTimer)
-    return
+  if (cleanupTimer) return
   const parsed = parseAnalyticsRetention(retention)
-  if (!parsed)
-    return
+  if (!parsed) return
   triggerCleanup(parsed)
   cleanupTimer = setInterval(() => {
     triggerCleanup(parsed)

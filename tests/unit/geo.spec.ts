@@ -1,8 +1,15 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeGeo, initializeGeo, lookupGeo, resolveGeoDatabasePath } from '../../server/services/geo'
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+
+import {
+  closeGeo,
+  initializeGeo,
+  lookupGeo,
+  resolveGeoDatabasePath,
+} from '../../server/services/geo'
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -36,7 +43,7 @@ afterEach(async () => {
   closeGeo()
   vi.restoreAllMocks()
   vi.clearAllMocks()
-  await Promise.all(tempDirs.splice(0).map(dir => rm(dir, { recursive: true, force: true })))
+  await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 })
 
 describe('geo database path resolution', () => {
@@ -145,14 +152,20 @@ describe('geo lookup', () => {
 
   it('closes the reader and re-initializes cleanly', async () => {
     await initializeWithReader()
-    mocks.get.mockReturnValueOnce({ country: { iso_code: 'US' }, location: { latitude: 1, longitude: 2 } })
+    mocks.get.mockReturnValueOnce({
+      country: { iso_code: 'US' },
+      location: { latitude: 1, longitude: 2 },
+    })
     expect(lookupGeo('8.8.8.8')?.country).toBe('US')
 
     closeGeo()
     expect(lookupGeo('8.8.8.8')).toBeUndefined()
 
     await initializeWithReader()
-    mocks.get.mockReturnValueOnce({ country: { iso_code: 'FR' }, location: { latitude: 3, longitude: 4 } })
+    mocks.get.mockReturnValueOnce({
+      country: { iso_code: 'FR' },
+      location: { latitude: 3, longitude: 4 },
+    })
     expect(lookupGeo('8.8.8.8')?.country).toBe('FR')
   })
 })

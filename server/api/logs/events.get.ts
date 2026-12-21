@@ -1,4 +1,10 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { getValidatedQuery } from 'nitro/h3'
+
 import { QuerySchema } from '#shared/schemas/query'
+
+import { buildEventsQuery } from '../../utils/analytics-queries'
+import { useAnalytics } from '../../utils/analytics-sql'
 
 defineRouteMeta({
   openAPI: {
@@ -7,7 +13,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, QuerySchema.parse)
   const result = await useAnalytics(event, buildEventsQuery(query, event))
   return result.data

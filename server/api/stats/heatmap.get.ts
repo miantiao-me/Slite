@@ -1,3 +1,9 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { getValidatedQuery } from 'nitro/h3'
+
+import { buildHeatmapQuery, HeatmapQuerySchema } from '../../utils/analytics-queries'
+import { useAnalytics } from '../../utils/analytics-sql'
+
 defineRouteMeta({
   openAPI: {
     description: 'Get access visits by weekday and hour',
@@ -5,7 +11,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, HeatmapQuerySchema.parse)
   return useAnalytics(event, buildHeatmapQuery(query, event))
 })

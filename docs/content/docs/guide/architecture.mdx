@@ -1,0 +1,54 @@
+---
+title: Architecture
+description: How Slite handles the dashboard, API, redirects, local SQLite storage, memory caching, and DuckDB analytics.
+---
+
+Slite runs a **React 19 + TanStack Start** application (with `/` prerendered and `/dashboard/**` running client-only) served by a single **Nitro v3** (`node-server`) Node.js 24+ backend process, storing all data locally without external cloud dependencies.
+
+## What happens when someone opens a short link
+
+1. **Resolution:** A visitor requests a short link on your domain. Public redirect resolution executes before administrative authentication.
+2. **Lookup & cache:** Slite checks its in-memory link cache. On a miss, it fetches the record from authoritative SQLite storage and populates the cache.
+3. **Evaluation:** Slite evaluates stored link rules: domain matching, expiration, password protection, the persisted unsafe flag (DoH checks occur at link creation or edit time, never during redirects), and smart routing (device or country overrides).
+4. **Redirect & logging:** Slite returns the HTTP redirect (default `301`), renders an OpenGraph/cloaked/interstitial response, or proxies the target when reverse proxy mode is enabled, and asynchronously records a visit event into local DuckDB analytics.
+5. **Administration:** You manage links, export data, and inspect reports through `/dashboard` or the REST API, authenticated by `SLITE_SITE_TOKEN` or a verified JWT gateway session (`GET /api/config` and `GET /api/location` remain public).
+
+## Local storage
+
+All persistent state lives inside the local directory specified by `SLITE_DATA_DIR` (defaults to `/data` in Docker, `./data` in development):
+
+| Relative path      | Storage engine              | Required?   | Description                                                   |
+| ------------------ | --------------------------- | ----------- | ------------------------------------------------------------- |
+| `slite.sqlite`     | `node:sqlite` + Drizzle ORM | Yes         | Authoritative link store, tags, and core application settings |
+| `analytics.duckdb` | DuckDB                      | Recommended | Visit events, click metrics, and geographic query logs        |
+| `files/images`     | unstorage fs                | Optional    | Uploaded social preview images and favicons                   |
+| `backups`          | unstorage fs                | Optional    | Automatic daily link JSON snapshots and manual exports        |
+
+### SQLite and the in-memory cache
+
+**SQLite** (accessed through Node's built-in `node:sqlite` and Drizzle ORM) is the single authoritative source of truth for all links and application state.
+
+The **link cache** uses the unstorage memory driver:
+
+- It resides entirely within the memory of the active Node.js process.
+- It is process-local, rebuildable on demand, and never acts as a secondary authoritative store.
+- When a process starts, the cache is empty and populates lazily from SQLite.
+- Committed link mutations synchronously invalidate corresponding cached entries.
+- If a cache operation encounters an issue, caching is safely disabled and lookups fall back directly to SQLite.
+
+Uploaded images and link JSON backups are written via the unstorage filesystem driver under `files/images` and `backups`.
+
+## Process model and constraints
+
+Slite is designed for a **single-process architecture**:
+
+- Run only one container and one Node.js process per persistent data directory.
+- SQLite, DuckDB, and in-memory caches are not distributed systems. Clustered process managers, horizontal replicas, and shared network filesystems (NFS, SMB) are unsupported.
+- Container replacement or upgrades are safe as long as the underlying local volume is retained and the previous process has stopped before the new one launches.
+
+## Optional services
+
+- **AI assistance:** Uses [xsai](https://github.com/moeru-ai/xsai) to connect with any OpenAI-compatible provider (OpenAI, DeepSeek, Ollama, etc.). Requests submit only destination URLs without fetching page content.
+- **Click webhooks:** Asynchronously posts signed JSON event payloads to an external webhook endpoint upon link clicks.
+- **GeoIP metadata:** Resolves geographic dimensions using local MMDB databases via `maxmind`. Release Docker images bundle the DB-IP City Lite database; lookups fail open if no database is present.
+- **Near-realtime dashboard:** Employs a 10-second analytics polling loop paired with a bounded client-side queue that replays events at roughly one per second on a Bklit UI `GlobeChart`; it does not rely on SSE or WebSocket connections.

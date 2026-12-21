@@ -1,8 +1,9 @@
 import type { LRUCache } from 'lru-cache'
 import type { Storage } from 'unstorage'
-import type { Link } from '#shared/schemas/link'
 import { createStorage } from 'unstorage'
 import lruCacheDriver from 'unstorage/drivers/lru-cache'
+
+import type { Link } from '#shared/schemas/link'
 
 export interface CachedLink {
   link: Link
@@ -25,36 +26,30 @@ let disabled = false
 function disableCache(error: unknown) {
   storage = undefined
   cache = undefined
-  if (disabled)
-    return
+  if (disabled) return
   disabled = true
   console.warn('Link cache disabled; continuing with SQLite.', error)
 }
 
 function withCache<T>(operation: (cache: LinkCache) => T): T | undefined {
-  if (!cache)
-    return undefined
+  if (!cache) return undefined
   try {
     return operation(cache)
-  }
-  catch (error) {
+  } catch (error) {
     disableCache(error)
     return undefined
   }
 }
 
 export function initializeLinkCache(): void {
-  if (storage || disabled)
-    return
+  if (storage || disabled) return
   try {
     const driver = lruCacheDriver({ max: CACHE_MAX_ENTRIES })
     const instance = driver.getInstance?.()
-    if (!instance)
-      throw new Error('unstorage lru-cache driver did not expose an LRUCache instance')
+    if (!instance) throw new Error('unstorage lru-cache driver did not expose an LRUCache instance')
     storage = createStorage<CachedLink>({ driver })
     cache = instance
-  }
-  catch (error) {
+  } catch (error) {
     disableCache(error)
   }
 }
@@ -62,7 +57,11 @@ export function initializeLinkCache(): void {
 export function getCachedLink(slug: string): CachedLink | undefined {
   return withCache((cache) => {
     const stored = cache.get(slug)
-    if (stored && (stored.effectiveExpiresAt === null || stored.effectiveExpiresAt > Math.floor(Date.now() / 1000)))
+    if (
+      stored &&
+      (stored.effectiveExpiresAt === null ||
+        stored.effectiveExpiresAt > Math.floor(Date.now() / 1000))
+    )
       return stored
   })
 }
@@ -74,27 +73,23 @@ export function putCachedLink(slug: string, stored: CachedLink): void {
       return
     }
     const ttl = stored.effectiveExpiresAt * 1000 - Date.now()
-    if (ttl > 0)
-      cache.set(slug, stored, { ttl })
-    else
-      cache.delete(slug)
+    if (ttl > 0) cache.set(slug, stored, { ttl })
+    else cache.delete(slug)
   })
 }
 
 export function invalidateCachedLink(slug: string): void {
-  withCache(cache => cache.delete(slug))
+  withCache((cache) => cache.delete(slug))
 }
 
 export async function closeLinkCache(): Promise<void> {
   const current = storage
   storage = undefined
   cache = undefined
-  if (!current)
-    return
+  if (!current) return
   try {
     await current.dispose()
-  }
-  catch (error) {
+  } catch (error) {
     disableCache(error)
   }
 }

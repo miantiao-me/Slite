@@ -1,4 +1,9 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+
 import { DeleteLinkSchema } from '#shared/schemas/link'
+
+import { assertLinkWritesAllowed, removeLink } from '../../utils/link-processing'
+import { parseValidatedBody } from '../../utils/validation'
 
 defineRouteMeta({
   openAPI: {
@@ -13,7 +18,11 @@ defineRouteMeta({
             required: ['slug'],
             properties: {
               slug: { type: 'string', description: 'The slug of the link to delete' },
-              deleteAssets: { type: 'boolean', default: false, description: 'Also delete uploaded images under this slug' },
+              deleteAssets: {
+                type: 'boolean',
+                default: false,
+                description: 'Also delete uploaded images under this slug',
+              },
             },
           },
         },
@@ -22,13 +31,11 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   assertLinkWritesAllowed(event, 'delete')
   const { slug, deleteAssets } = await parseValidatedBody(event, DeleteLinkSchema)
   await removeLink(event, slug, { deleteAssets })
 
-  // Sink responds 200 with an empty body; an undefined handler return would
-  // become 204 No Content in the current h3/Nitro stack.
-  setResponseStatus(event, 200)
-  return send(event, '')
+  // Preserve 200 with an empty body; an undefined handler return becomes 204 in H3.
+  return new Response('', { status: 200 })
 })

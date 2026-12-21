@@ -1,23 +1,32 @@
 import { request as httpRequest } from 'node:http'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+
 import { UpstreamProxy } from './helpers/upstream-proxy'
 import { deleteStoredLinks, fetch, postJson, putJson, server, useTestServer } from './utils'
 
 function requestWithHost(path: string, headers: Record<string, string>) {
   const target = new URL(path, server.url)
-  return new Promise<{ status: number, headers: Record<string, string | string[] | undefined>, body: string }>((resolve, reject) => {
-    const req = httpRequest({
-      hostname: target.hostname,
-      port: target.port,
-      path: `${target.pathname}${target.search}`,
-      method: 'GET',
-      headers,
-    }, (res) => {
-      let body = ''
-      res.setEncoding('utf8')
-      res.on('data', chunk => (body += chunk))
-      res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }))
-    })
+  return new Promise<{
+    status: number
+    headers: Record<string, string | string[] | undefined>
+    body: string
+  }>((resolve, reject) => {
+    const req = httpRequest(
+      {
+        hostname: target.hostname,
+        port: target.port,
+        path: `${target.pathname}${target.search}`,
+        method: 'GET',
+        headers,
+      },
+      (res) => {
+        let body = ''
+        res.setEncoding('utf8')
+        res.on('data', (chunk) => (body += chunk))
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }))
+      },
+    )
     req.on('error', reject)
     req.end()
   })
@@ -43,13 +52,14 @@ describe('/', () => {
     })
     expect(createResponse.status).toBe(201)
     createdSlugs.push(slug)
-    const createData = await createResponse.json() as { link: { apple?: string } }
+    const createData = (await createResponse.json()) as { link: { apple?: string } }
     expect(createData.link.apple).toBe(apple)
 
     const response = await fetch(`/${slug}`, {
       redirect: 'manual',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/147 Version/11.1.1 Safari/605.1.15',
+        'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/147 Version/11.1.1 Safari/605.1.15',
       },
     })
 
@@ -72,7 +82,9 @@ describe('/', () => {
     const response = await fetch(`/${slug}?campaign=summer&shared=request`, { redirect: 'manual' })
 
     expect(response.status).toBe(301)
-    expect(response.headers.get('Location')).toBe('https://example.com/landing?source=original&shared=request&campaign=summer')
+    expect(response.headers.get('Location')).toBe(
+      'https://example.com/landing?source=original&shared=request&campaign=summer',
+    )
   })
 
   it('applies redirectWithQuery to a device destination', async () => {
@@ -91,12 +103,15 @@ describe('/', () => {
     const response = await fetch(`/${slug}?campaign=summer&shared=request`, {
       redirect: 'manual',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/147 Version/11.1.1 Mobile/15E148 Safari/604.1',
+        'User-Agent':
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/147 Version/11.1.1 Mobile/15E148 Safari/604.1',
       },
     })
 
     expect(response.status).toBe(301)
-    expect(response.headers.get('Location')).toBe('https://apps.apple.com/app?campaign=summer&shared=request#reviews')
+    expect(response.headers.get('Location')).toBe(
+      'https://apps.apple.com/app?campaign=summer&shared=request#reviews',
+    )
   })
 
   it('merges request query parameters into a device destination that already has a query and fragment', async () => {
@@ -115,12 +130,15 @@ describe('/', () => {
     const response = await fetch(`/${slug}?campaign=summer&shared=request`, {
       redirect: 'manual',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+        'User-Agent':
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
       },
     })
 
     expect(response.status).toBe(301)
-    expect(response.headers.get('Location')).toBe('https://apps.apple.com/app?source=original&shared=request&campaign=summer#reviews')
+    expect(response.headers.get('Location')).toBe(
+      'https://apps.apple.com/app?source=original&shared=request&campaign=summer#reviews',
+    )
   })
 
   it('applies redirectWithQuery to a Google device destination', async () => {
@@ -138,11 +156,16 @@ describe('/', () => {
 
     const response = await fetch(`/${slug}?utm_source=test`, {
       redirect: 'manual',
-      headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' },
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+      },
     })
 
     expect(response.status).toBe(301)
-    expect(response.headers.get('Location')).toBe('https://play.google.com/store/apps/details?id=com.example&hl=en&utm_source=test')
+    expect(response.headers.get('Location')).toBe(
+      'https://play.google.com/store/apps/details?id=com.example&hl=en&utm_source=test',
+    )
   })
 
   it('returns OG HTML to social bots while redirecting regular browsers', async () => {
@@ -197,8 +220,7 @@ describe('/', () => {
 
       expect(response.status).toBe(301)
       expect(response.headers.get('Location')).toBe('https://example.com/default')
-    }
-    finally {
+    } finally {
       await server.restart()
     }
   })
@@ -268,12 +290,16 @@ describe('/', () => {
     const cloakSlug = `cloaking-favicon-${crypto.randomUUID()}`
     const favicon = `/_assets/images/${cloakSlug}/icon.png`
 
-    expect((await postJson('/api/link/create', {
-      url: 'https://example.com/favicon-target',
-      slug: cloakSlug,
-      cloaking: true,
-      favicon,
-    })).status).toBe(201)
+    expect(
+      (
+        await postJson('/api/link/create', {
+          url: 'https://example.com/favicon-target',
+          slug: cloakSlug,
+          cloaking: true,
+          favicon,
+        })
+      ).status,
+    ).toBe(201)
     createdSlugs.push(cloakSlug)
 
     const cloakResponse = await fetch(`/${cloakSlug}`, { redirect: 'manual' })
@@ -281,24 +307,30 @@ describe('/', () => {
     expect(await cloakResponse.text()).toContain(`<link rel="icon" href="${server.url}${favicon}">`)
 
     const gatedSlug = `gated-favicon-${crypto.randomUUID()}`
-    expect((await postJson('/api/link/create', {
-      url: 'https://example.com/gated-target',
-      slug: gatedSlug,
-      password: 'secret',
-      unsafe: true,
-      favicon,
-    })).status).toBe(201)
+    expect(
+      (
+        await postJson('/api/link/create', {
+          url: 'https://example.com/gated-target',
+          slug: gatedSlug,
+          password: 'secret',
+          unsafe: true,
+          favicon,
+        })
+      ).status,
+    ).toBe(201)
     createdSlugs.push(gatedSlug)
 
     const passwordHtml = await (await fetch(`/${gatedSlug}`, { redirect: 'manual' })).text()
     expect(passwordHtml).toContain(`<link rel="icon" href="${favicon}">`)
 
-    const warningHtml = await (await fetch(`/${gatedSlug}`, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ password: 'secret' }),
-    })).text()
+    const warningHtml = await (
+      await fetch(`/${gatedSlug}`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ password: 'secret' }),
+      })
+    ).text()
     expect(warningHtml).toContain(`<link rel="icon" href="${favicon}">`)
   })
 
@@ -318,7 +350,8 @@ describe('/', () => {
     const options: RequestInit = {
       redirect: 'manual',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/147 Version/11.1.1 Mobile/15E148 Safari/604.1',
+        'User-Agent':
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/147 Version/11.1.1 Mobile/15E148 Safari/604.1',
       },
     }
     const response = await fetch(`/${slug}`, options as RequestInit)
@@ -417,7 +450,10 @@ describe('reverse proxy mode', { concurrent: false }, () => {
     await upstream.stop()
   })
 
-  async function createProxyLink(url: string, extra: Record<string, unknown> = {}): Promise<string> {
+  async function createProxyLink(
+    url: string,
+    extra: Record<string, unknown> = {},
+  ): Promise<string> {
     const slug = `proxy-${crypto.randomUUID()}`
     const response = await postJson('/api/link/create', { url, slug, proxy: true, ...extra })
     expect(response.status).toBe(201)
@@ -426,9 +462,13 @@ describe('reverse proxy mode', { concurrent: false }, () => {
   }
 
   it('proxies request to destination URL when proxy is enabled', async () => {
-    upstream.handlers.set('upstream.test', () => new Response('proxied upstream body', {
-      headers: { 'Content-Type': 'text/plain' },
-    }))
+    upstream.handlers.set(
+      'upstream.test',
+      () =>
+        new Response('proxied upstream body', {
+          headers: { 'Content-Type': 'text/plain' },
+        }),
+    )
     const slug = await createProxyLink('http://upstream.test/')
 
     const response = await fetch(`/${slug}`, { redirect: 'manual' })
@@ -447,7 +487,9 @@ describe('reverse proxy mode', { concurrent: false }, () => {
       headers: { 'User-Agent': 'Twitterbot/1.0' },
     })
     expect(response.status).toBe(200)
-    expect(await response.text()).toContain('<meta property="og:title" content="Proxied preview title">')
+    expect(await response.text()).toContain(
+      '<meta property="og:title" content="Proxied preview title">',
+    )
     expect(upstream.callsFor('og-proxy.test').length).toBe(0)
   })
 
@@ -461,8 +503,7 @@ describe('reverse proxy mode', { concurrent: false }, () => {
       expect(response.status).toBe(301)
       expect(response.headers.get('location')).toBe('http://degraded.test/landing')
       expect(upstream.callsFor('degraded.test').length).toBe(0)
-    }
-    finally {
+    } finally {
       await server.restart({ ...upstream.childEnv(), NUXT_PUBLIC_LINK_PROXY_ENABLED: 'true' })
     }
   })
@@ -487,18 +528,25 @@ describe('reverse proxy mode', { concurrent: false }, () => {
   })
 
   it('does not forward credential headers to the proxy target', async () => {
-    upstream.handlers.set('headers.test', request => new Response(JSON.stringify({
-      headers: Object.fromEntries(request.headers.entries()),
-    }), {
-      headers: { 'Content-Type': 'application/json' },
-    }))
+    upstream.handlers.set(
+      'headers.test',
+      (request) =>
+        new Response(
+          JSON.stringify({
+            headers: Object.fromEntries(request.headers.entries()),
+          }),
+          {
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+    )
     const slug = await createProxyLink('http://headers.test/headers')
 
     const response = await fetch(`/${slug}`, {
       redirect: 'manual',
       headers: {
-        'Authorization': 'Bearer api-token',
-        'Cookie': 'session=secret',
+        Authorization: 'Bearer api-token',
+        Cookie: 'session=secret',
         'X-Link-Password': 'link-secret',
         'X-Forwarded-For': '1.2.3.4',
         'X-Real-Ip': '5.6.7.8',
@@ -509,7 +557,7 @@ describe('reverse proxy mode', { concurrent: false }, () => {
     })
     expect(response.status).toBe(200)
 
-    const { headers: echoed } = await response.json() as { headers: Record<string, string> }
+    const { headers: echoed } = (await response.json()) as { headers: Record<string, string> }
     const echoedNames = Object.keys(echoed)
     // Authorization follows the request; cookie/cf-*/x-link-*/spoofable
     // forwarding headers are dropped and the proxy recomputes its own.
@@ -527,7 +575,10 @@ describe('reverse proxy mode', { concurrent: false }, () => {
   })
 
   it('streams proxied request bodies including binary payloads', async () => {
-    const received: { body: Uint8Array, contentType: string | null } = { body: new Uint8Array(), contentType: null }
+    const received: { body: Uint8Array; contentType: string | null } = {
+      body: new Uint8Array(),
+      contentType: null,
+    }
     upstream.handlers.set('echo.test', async (request) => {
       received.body = new Uint8Array(await request.arrayBuffer())
       received.contentType = request.headers.get('content-type')
@@ -535,7 +586,7 @@ describe('reverse proxy mode', { concurrent: false }, () => {
     })
     const slug = await createProxyLink('http://echo.test/upload')
 
-    const payload = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x00, 0xFF, 0xFE, 0x00])
+    const payload = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0x00])
     const response = await fetch(`/${slug}`, {
       method: 'POST',
       redirect: 'manual',
@@ -550,9 +601,13 @@ describe('reverse proxy mode', { concurrent: false }, () => {
 
   it('validates redirected destinations and strips cross-origin credentials', async () => {
     upstream.handlers.set('first.test', () => Response.redirect('http://second.test/'))
-    upstream.handlers.set('second.test', request => Response.json(Object.fromEntries(request.headers)))
+    upstream.handlers.set('second.test', (request) =>
+      Response.json(Object.fromEntries(request.headers)),
+    )
     const slug = await createProxyLink('http://first.test/')
-    const result = await fetch(`/${slug}`, { headers: { 'Authorization': 'Bearer fixture', 'X-Api-Key': 'fixture' } })
+    const result = await fetch(`/${slug}`, {
+      headers: { Authorization: 'Bearer fixture', 'X-Api-Key': 'fixture' },
+    })
     expect(result.status).toBe(200)
     const headers = await result.json()
     expect(headers).not.toHaveProperty('authorization')
@@ -569,10 +624,14 @@ describe('reverse proxy mode', { concurrent: false }, () => {
   })
 
   it('supports OPTIONS requests through the proxy', async () => {
-    upstream.handlers.set('options.test', () => new Response(null, {
-      status: 204,
-      headers: { Allow: 'GET, POST, OPTIONS' },
-    }))
+    upstream.handlers.set(
+      'options.test',
+      () =>
+        new Response(null, {
+          status: 204,
+          headers: { Allow: 'GET, POST, OPTIONS' },
+        }),
+    )
     const slug = await createProxyLink('http://options.test/resource')
 
     const response = await fetch(`/${slug}`, { method: 'OPTIONS', redirect: 'manual' })
@@ -581,27 +640,42 @@ describe('reverse proxy mode', { concurrent: false }, () => {
   })
 
   it('sandboxes active proxied content alongside the upstream CSP', async () => {
-    upstream.handlers.set('sandbox.test', () => new Response('<html><body>served</body></html>', {
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Content-Security-Policy': 'script-src https://upstream.example',
-        'Set-Cookie': 'session=evil',
-      },
-    }))
+    upstream.handlers.set(
+      'sandbox.test',
+      () =>
+        new Response('<html><body>served</body></html>', {
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Security-Policy': 'script-src https://upstream.example',
+            'Set-Cookie': 'session=evil',
+          },
+        }),
+    )
     const slug = await createProxyLink('http://sandbox.test/page')
 
     const response = await fetch(`/${slug}`, { redirect: 'manual' })
     expect(response.status).toBe(200)
     expect(await response.text()).toContain('served')
 
-    expect(response.headers.get('content-security-policy')).toBe('script-src https://upstream.example, sandbox')
+    expect(response.headers.get('content-security-policy')).toBe(
+      'script-src https://upstream.example, sandbox',
+    )
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 
   it('marks every proxied response nosniff and sandboxed', async () => {
-    upstream.handlers.set('types.test', () => new Response('<svg/>', { headers: { 'Content-Type': 'image/svg+xml' } }))
-    upstream.handlers.set('binary.test', () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'application/octet-stream' } }))
+    upstream.handlers.set(
+      'types.test',
+      () => new Response('<svg/>', { headers: { 'Content-Type': 'image/svg+xml' } }),
+    )
+    upstream.handlers.set(
+      'binary.test',
+      () =>
+        new Response(new Uint8Array([1, 2, 3]), {
+          headers: { 'Content-Type': 'application/octet-stream' },
+        }),
+    )
     const svgSlug = await createProxyLink('http://types.test/img.svg')
     const binSlug = await createProxyLink('http://binary.test/file.bin')
 
@@ -632,7 +706,10 @@ describe('proxied link gates', { concurrent: false }, () => {
     await upstream.stop()
   })
 
-  async function createProxyLink(url: string, extra: Record<string, unknown> = {}): Promise<string> {
+  async function createProxyLink(
+    url: string,
+    extra: Record<string, unknown> = {},
+  ): Promise<string> {
     const slug = `proxy-${crypto.randomUUID()}`
     const response = await postJson('/api/link/create', { url, slug, proxy: true, ...extra })
     expect(response.status).toBe(201)
@@ -678,7 +755,7 @@ describe('proxied link gates', { concurrent: false }, () => {
         headers: {
           'Content-Type': 'text/html',
           'Cache-Control': 'public, max-age=3600',
-          'ETag': '"abc"',
+          ETag: '"abc"',
         },
       })
     })
@@ -785,11 +862,14 @@ describe('not found redirect', { concurrent: false }, () => {
     expect(response.headers.get('Location')).toBe(notFoundRedirect)
   })
 
-  it.each(['!', '%C3%A4', 'caf%C3%A9', 'hello!world'])('redirects a path that can never be a slug: /%s', async (slug) => {
-    const response = await fetch(`/${slug}`, { redirect: 'manual' })
-    expect(response.status).toBe(302)
-    expect(response.headers.get('Location')).toBe(notFoundRedirect)
-  })
+  it.each(['!', '%C3%A4', 'caf%C3%A9', 'hello!world'])(
+    'redirects a path that can never be a slug: /%s',
+    async (slug) => {
+      const response = await fetch(`/${slug}`, { redirect: 'manual' })
+      expect(response.status).toBe(302)
+      expect(response.headers.get('Location')).toBe(notFoundRedirect)
+    },
+  )
 
   it.each(['/favicon.ico', '/robots.txt', '/dashboard'])('leaves %s to the app', async (path) => {
     const response = await fetch(path, { redirect: 'manual' })
@@ -817,7 +897,9 @@ describe('global redirect with query', { concurrent: false }, () => {
     expect(inherited.status).toBe(301)
     expect(inherited.headers.get('Location')).toBe('https://example.com/landing?ref=global')
 
-    expect((await putJson('/api/link/edit', { url: targetUrl, slug, redirectWithQuery: false })).status).toBe(201)
+    expect(
+      (await putJson('/api/link/edit', { url: targetUrl, slug, redirectWithQuery: false })).status,
+    ).toBe(201)
 
     const disabled = await fetch(`/${slug}?ref=global`, { redirect: 'manual' })
     expect(disabled.status).toBe(301)
@@ -836,23 +918,31 @@ describe('multi-domain redirect matching', { concurrent: false }, () => {
     const scopedSlug = `domain-scoped-${crypto.randomUUID().slice(0, 8)}`
     const sharedSlug = `domain-shared-${crypto.randomUUID().slice(0, 8)}`
 
-    expect((await postJson('/api/link/create', {
-      url: 'https://example.com/scoped',
-      slug: scopedSlug,
-      domain: 'go.example.com',
-      password: 'secret',
-    })).status).toBe(201)
+    expect(
+      (
+        await postJson('/api/link/create', {
+          url: 'https://example.com/scoped',
+          slug: scopedSlug,
+          domain: 'go.example.com',
+          password: 'secret',
+        })
+      ).status,
+    ).toBe(201)
     createdSlugs.push(scopedSlug)
 
-    expect((await postJson('/api/link/create', {
-      url: 'https://example.com/shared',
-      slug: sharedSlug,
-    })).status).toBe(201)
+    expect(
+      (
+        await postJson('/api/link/create', {
+          url: 'https://example.com/shared',
+          slug: sharedSlug,
+        })
+      ).status,
+    ).toBe(201)
     createdSlugs.push(sharedSlug)
 
     // Matching Host header (case-insensitive) reaches the link.
     const matched = await requestWithHost(`/${scopedSlug}`, {
-      'Host': 'GO.EXAMPLE.COM',
+      Host: 'GO.EXAMPLE.COM',
       'x-link-password': 'secret',
     })
     expect(matched.status).toBe(301)
@@ -860,7 +950,7 @@ describe('multi-domain redirect matching', { concurrent: false }, () => {
 
     // Mismatched Host returns 404 without exposing password protection, and ignores untrusted X-Forwarded-Host.
     const mismatched = await requestWithHost(`/${scopedSlug}`, {
-      'Host': 'other.example.com',
+      Host: 'other.example.com',
       'X-Forwarded-Host': 'go.example.com',
     })
     expect(mismatched.status).toBe(404)
@@ -884,8 +974,7 @@ describe('multi-domain redirect matching', { concurrent: false }, () => {
       })
       expect(forwardedMatch.status).toBe(301)
       expect(forwardedMatch.headers.get('Location')).toBe('https://example.com/scoped')
-    }
-    finally {
+    } finally {
       await server.restart()
     }
   })
@@ -896,13 +985,17 @@ describe('disable social OpenGraph previews', { concurrent: false }, () => {
     const slug = `disable-og-link-${crypto.randomUUID().slice(0, 8)}`
     const targetUrl = 'https://example.com/secret-preview'
 
-    expect((await postJson('/api/link/create', {
-      url: targetUrl,
-      slug,
-      title: 'Hidden Title',
-      image: '/_assets/images/test/preview.png',
-      disableOg: true,
-    })).status).toBe(201)
+    expect(
+      (
+        await postJson('/api/link/create', {
+          url: targetUrl,
+          slug,
+          title: 'Hidden Title',
+          image: '/_assets/images/test/preview.png',
+          disableOg: true,
+        })
+      ).status,
+    ).toBe(201)
     createdSlugs.push(slug)
 
     const botResponse = await fetch(`/${slug}`, {
@@ -928,14 +1021,18 @@ describe('disable social OpenGraph previews', { concurrent: false }, () => {
 
   it('omits OG meta tags on cloaked pages when disableOg is active', async () => {
     const slug = `disable-og-cloak-${crypto.randomUUID().slice(0, 8)}`
-    expect((await postJson('/api/link/create', {
-      url: 'https://example.com/cloaked',
-      slug,
-      title: 'Cloak Title',
-      image: '/_assets/images/test/cloak.png',
-      cloaking: true,
-      disableOg: true,
-    })).status).toBe(201)
+    expect(
+      (
+        await postJson('/api/link/create', {
+          url: 'https://example.com/cloaked',
+          slug,
+          title: 'Cloak Title',
+          image: '/_assets/images/test/cloak.png',
+          cloaking: true,
+          disableOg: true,
+        })
+      ).status,
+    ).toBe(201)
     createdSlugs.push(slug)
 
     const response = await fetch(`/${slug}`, {
@@ -956,12 +1053,16 @@ describe('disable social OpenGraph previews', { concurrent: false }, () => {
       const slug = `disable-og-global-${crypto.randomUUID().slice(0, 8)}`
       const targetUrl = 'https://example.com/global-og'
 
-      expect((await postJson('/api/link/create', {
-        url: targetUrl,
-        slug,
-        title: 'Global Test Title',
-        image: '/_assets/images/test/global.png',
-      })).status).toBe(201)
+      expect(
+        (
+          await postJson('/api/link/create', {
+            url: targetUrl,
+            slug,
+            title: 'Global Test Title',
+            image: '/_assets/images/test/global.png',
+          })
+        ).status,
+      ).toBe(201)
       createdSlugs.push(slug)
 
       const blocked = await fetch(`/${slug}`, {
@@ -973,13 +1074,17 @@ describe('disable social OpenGraph previews', { concurrent: false }, () => {
       expect(blockedHtml).not.toContain('og:image')
       expect(blockedHtml).not.toContain('Global Test Title')
 
-      expect((await putJson('/api/link/edit', {
-        url: targetUrl,
-        slug,
-        title: 'Global Test Title',
-        image: '/_assets/images/test/global.png',
-        disableOg: false,
-      })).status).toBe(201)
+      expect(
+        (
+          await putJson('/api/link/edit', {
+            url: targetUrl,
+            slug,
+            title: 'Global Test Title',
+            image: '/_assets/images/test/global.png',
+            disableOg: false,
+          })
+        ).status,
+      ).toBe(201)
 
       const allowed = await fetch(`/${slug}`, {
         redirect: 'manual',
@@ -990,12 +1095,16 @@ describe('disable social OpenGraph previews', { concurrent: false }, () => {
       expect(allowedHtml).toContain('og:image')
       expect(allowedHtml).toContain('Global Test Title')
 
-      expect((await putJson('/api/link/edit', {
-        url: targetUrl,
-        slug,
-        title: 'Global Test Title',
-        image: '/_assets/images/test/global.png',
-      })).status).toBe(201)
+      expect(
+        (
+          await putJson('/api/link/edit', {
+            url: targetUrl,
+            slug,
+            title: 'Global Test Title',
+            image: '/_assets/images/test/global.png',
+          })
+        ).status,
+      ).toBe(201)
 
       const blockedAgain = await fetch(`/${slug}`, {
         redirect: 'manual',
@@ -1003,8 +1112,7 @@ describe('disable social OpenGraph previews', { concurrent: false }, () => {
       })
       expect(blockedAgain.status).toBe(200)
       expect(await blockedAgain.text()).not.toContain('og:image')
-    }
-    finally {
+    } finally {
       await server.restart()
     }
   })

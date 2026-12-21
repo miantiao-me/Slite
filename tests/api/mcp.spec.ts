@@ -1,5 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { deleteStoredLinks, expectStoredHashedPassword, fetch, fetchWithAuth, getStoredLink, useTestServer } from '../utils'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+
+import {
+  deleteStoredLinks,
+  expectStoredHashedPassword,
+  fetch,
+  fetchWithAuth,
+  getStoredLink,
+  useTestServer,
+} from '../utils'
 
 useTestServer()
 
@@ -18,13 +26,13 @@ interface JsonRpcEnvelope {
   jsonrpc: string
   id?: string | number | null
   result?: Record<string, any>
-  error?: { code: number, message: string, data?: any }
+  error?: { code: number; message: string; data?: any }
 }
 
 function baseHeaders(extra: Record<string, string> = {}) {
   return {
     'Content-Type': 'application/json',
-    'Accept': 'application/json, text/event-stream',
+    Accept: 'application/json, text/event-stream',
     ...extra,
   }
 }
@@ -34,8 +42,16 @@ function postMcp(body: unknown, headers: Record<string, string>, withAuth = true
   return request(path, { method: 'POST', body: JSON.stringify(body), headers })
 }
 
-function postRpc(id: string | number, method: string, params: Record<string, unknown> = {}, headers: Record<string, string> = {}) {
-  return postMcp({ jsonrpc: '2.0', id, method, params }, baseHeaders({ 'Mcp-Protocol-Version': PROTOCOL_VERSION, ...headers }))
+function postRpc(
+  id: string | number,
+  method: string,
+  params: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
+) {
+  return postMcp(
+    { jsonrpc: '2.0', id, method, params },
+    baseHeaders({ 'Mcp-Protocol-Version': PROTOCOL_VERSION, ...headers }),
+  )
 }
 
 function postInitialize(id: string | number, protocolVersion = PROTOCOL_VERSION) {
@@ -58,14 +74,17 @@ function postInitialize(id: string | number, protocolVersion = PROTOCOL_VERSION)
 // envelope arrives inside a `data:` frame instead of a plain JSON body.
 async function readEnvelope(response: Response): Promise<JsonRpcEnvelope> {
   if (response.headers.get('content-type')?.includes('text/event-stream')) {
-    const dataLine = (await response.text()).split('\n').find(line => line.startsWith('data:'))
+    const dataLine = (await response.text()).split('\n').find((line) => line.startsWith('data:'))
     return JSON.parse(dataLine!.slice(5).trim())
   }
   return response.json() as Promise<JsonRpcEnvelope>
 }
 
 async function callTool(name: string, args: Record<string, unknown>) {
-  const response = await postRpc(`call-${name}-${crypto.randomUUID()}`, 'tools/call', { name, arguments: args })
+  const response = await postRpc(`call-${name}-${crypto.randomUUID()}`, 'tools/call', {
+    name,
+    arguments: args,
+  })
   const payload = await readEnvelope(response)
   return { response, payload }
 }
@@ -77,7 +96,11 @@ function trackSlug(slug: string) {
 
 describe('/api/mcp authentication', () => {
   it('rejects unauthenticated requests', async () => {
-    const response = await postMcp({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }, baseHeaders(), false)
+    const response = await postMcp(
+      { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+      baseHeaders(),
+      false,
+    )
     expect(response.status).toBe(401)
     expect(response.headers.get('WWW-Authenticate')).toBe('Bearer')
   })
@@ -116,7 +139,7 @@ describe('/api/mcp transport', () => {
       headers: baseHeaders(),
     })
     expect(response.status).toBe(400)
-    expect((await response.json() as JsonRpcEnvelope).error?.code).toBe(-32700)
+    expect(((await response.json()) as JsonRpcEnvelope).error?.code).toBe(-32700)
   })
 
   it('requires the Streamable HTTP Accept header', async () => {
@@ -131,7 +154,7 @@ describe('/api/mcp transport', () => {
     const response = await fetchWithAuth(MCP_PATH, {
       method: 'POST',
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', params: {} }),
-      headers: { 'Accept': 'application/json, text/event-stream', 'Content-Type': 'text/plain' },
+      headers: { Accept: 'application/json, text/event-stream', 'Content-Type': 'text/plain' },
     })
     expect(response.status).toBe(415)
   })
@@ -190,7 +213,9 @@ describe('/api/mcp handshake', () => {
     expect(names).toContain('get_analytics_metrics')
     expect(names).toContain('get_analytics_heatmap')
 
-    const createTool = payload.result?.tools.find((tool: { name: string }) => tool.name === 'create_link')
+    const createTool = payload.result?.tools.find(
+      (tool: { name: string }) => tool.name === 'create_link',
+    )
     expect(createTool.inputSchema.required).toContain('url')
     expect(createTool.annotations.readOnlyHint).toBe(false)
   })
@@ -198,14 +223,21 @@ describe('/api/mcp handshake', () => {
   it('advertises schemas that match the parsed contracts', async () => {
     const payload = await readEnvelope(await postRpc(1, 'tools/list'))
     const tools = Object.fromEntries(
-      payload.result?.tools.map((tool: { name: string, inputSchema: any }) => [tool.name, tool.inputSchema]),
+      payload.result?.tools.map((tool: { name: string; inputSchema: any }) => [
+        tool.name,
+        tool.inputSchema,
+      ]),
     )
 
     // update_link parses with the edit contract, where password may be cleared.
     expect(tools.update_link.required).toEqual(expect.arrayContaining(['url', 'slug']))
     // create/upsert parse with the create contract, which accepts proxy.
-    expect(Object.keys(tools.create_link.properties)).toEqual(expect.arrayContaining(['url', 'proxy', 'password']))
-    expect(Object.keys(tools.upsert_link.properties)).toEqual(expect.arrayContaining(['url', 'proxy', 'password']))
+    expect(Object.keys(tools.create_link.properties)).toEqual(
+      expect.arrayContaining(['url', 'proxy', 'password']),
+    )
+    expect(Object.keys(tools.upsert_link.properties)).toEqual(
+      expect.arrayContaining(['url', 'proxy', 'password']),
+    )
     // Only the paginated metrics tool advertises a row limit.
     expect(tools.get_analytics_counters.properties.limit).toBeUndefined()
     expect(tools.get_analytics_views.properties.limit).toBeUndefined()
@@ -245,18 +277,28 @@ describe('/api/mcp tools', () => {
   it.each([
     ['business failures', 'get_link', { slug: `missing-${crypto.randomUUID()}` }, '404'],
     ['invalid arguments', 'create_link', { url: 'not-a-url' }, 'Invalid arguments'],
-    ['oversized arguments', 'create_link', { tags: Array.from({ length: 1_001 }).fill('x') }, 'more than the maximum of 1000 elements'],
-  ] as const)('reports %s as tool errors, not protocol errors', async (_label, tool, args, text) => {
-    const { response, payload } = await callTool(tool, args)
-    expect(response.status).toBe(200)
-    expect(payload.result?.isError).toBe(true)
-    expect(payload.result?.content[0].text).toContain(text)
-  })
+    [
+      'oversized arguments',
+      'create_link',
+      { tags: Array.from({ length: 1_001 }).fill('x') },
+      'more than the maximum of 1000 elements',
+    ],
+  ] as const)(
+    'reports %s as tool errors, not protocol errors',
+    async (_label, tool, args, text) => {
+      const { response, payload } = await callTool(tool, args)
+      expect(response.status).toBe(200)
+      expect(payload.result?.isError).toBe(true)
+      expect(payload.result?.content[0].text).toContain(text)
+    },
+  )
 
   it('accepts a link with a geo target for every two-letter code', async () => {
     const slug = trackSlug(`mcp-${crypto.randomUUID()}`)
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-    const geo = Object.fromEntries([...letters].flatMap(a => [...letters].map(b => [a + b, 'https://example.com/geo'])))
+    const geo = Object.fromEntries(
+      [...letters].flatMap((a) => [...letters].map((b) => [a + b, 'https://example.com/geo'])),
+    )
 
     const created = await callTool('create_link', { url: 'https://example.com/mcp-geo', slug, geo })
     expect(created.payload.result?.isError).toBeUndefined()
@@ -298,11 +340,19 @@ describe('/api/mcp tools', () => {
 
   it('clears link protection when update_link sends an empty password', async () => {
     const slug = trackSlug(`mcp-${crypto.randomUUID()}`)
-    const created = await callTool('create_link', { url: 'https://example.com/mcp-password', slug, password: 'secret123' })
+    const created = await callTool('create_link', {
+      url: 'https://example.com/mcp-password',
+      slug,
+      password: 'secret123',
+    })
     expect(created.payload.result?.isError).toBeUndefined()
     await expectStoredHashedPassword(slug, 'secret123')
 
-    const updated = await callTool('update_link', { url: 'https://example.com/mcp-password', slug, password: '' })
+    const updated = await callTool('update_link', {
+      url: 'https://example.com/mcp-password',
+      slug,
+      password: '',
+    })
     expect(updated.payload.result?.isError).toBeUndefined()
     expect((await getStoredLink(slug))?.password).toBeUndefined()
 
@@ -355,7 +405,11 @@ describe('/api/mcp analytics tools', () => {
 describe('/api/mcp path normalization', () => {
   // The router folds these onto the same handler, and the auth middleware's
   // `/api/` prefix covers every one of them.
-  it.each([[`${MCP_PATH}/`, false, 401], [`${MCP_PATH}//`, false, 401], [`${MCP_PATH}/`, true, 200]] as const)('answers %s with auth=%s as %i', async (path, withAuth, status) => {
+  it.each([
+    [`${MCP_PATH}/`, false, 401],
+    [`${MCP_PATH}//`, false, 401],
+    [`${MCP_PATH}/`, true, 200],
+  ] as const)('answers %s with auth=%s as %i', async (path, withAuth, status) => {
     const response = await postMcp(
       { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
       baseHeaders({ 'Mcp-Protocol-Version': PROTOCOL_VERSION }),
@@ -372,7 +426,10 @@ describe('/api/mcp slug isolation', () => {
   // reserved slug, and no instance loses a short link by upgrading.
   it('leaves a short link on /mcp redirecting', async () => {
     const slug = trackSlug('mcp')
-    const created = await callTool('create_link', { url: 'https://example.com/slug-isolation', slug })
+    const created = await callTool('create_link', {
+      url: 'https://example.com/slug-isolation',
+      slug,
+    })
     expect(created.payload.result?.structuredContent.link.slug).toBe(slug)
 
     const redirect = await fetch(`/${slug}`)

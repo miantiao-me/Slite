@@ -2,9 +2,16 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+
 import { DuckDBInstance } from '@duckdb/node-api'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { closeAnalytics, initializeAnalytics, queryAnalytics, runAnalytics } from '../../server/database/analytics'
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+
+import {
+  closeAnalytics,
+  initializeAnalytics,
+  queryAnalytics,
+  runAnalytics,
+} from '../../server/database/analytics'
 
 let directory = ''
 
@@ -14,8 +21,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await closeAnalytics()
-  if (directory)
-    await rm(directory, { recursive: true, force: true })
+  if (directory) await rm(directory, { recursive: true, force: true })
 })
 
 describe('analytics DuckDB schema migration', () => {
@@ -37,8 +43,7 @@ describe('analytics DuckDB schema migration', () => {
         `INSERT INTO access_events (event_id, index1, timestamp, blob1) VALUES (?, 'id1', to_timestamp(1700000000), 'legacy-slug')`,
         [eventId],
       )
-    }
-    finally {
+    } finally {
       legacyConn.closeSync()
       legacyDb.closeSync()
     }
@@ -49,7 +54,9 @@ describe('analytics DuckDB schema migration', () => {
       [randomUUID()],
     )
 
-    const rows = await queryAnalytics(`SELECT blob1 AS slug, blob17 AS domain, blob18 AS utm_source, blob19 AS utm_campaign FROM access_events ORDER BY timestamp ASC`)
+    const rows = await queryAnalytics(
+      `SELECT blob1 AS slug, blob17 AS domain, blob18 AS utm_source, blob19 AS utm_campaign FROM access_events ORDER BY timestamp ASC`,
+    )
     expect(rows).toEqual([
       { slug: 'legacy-slug', domain: '', utm_source: '', utm_campaign: '' },
       { slug: 'new-slug', domain: 'go.example.com', utm_source: 'wechat', utm_campaign: 'spring' },

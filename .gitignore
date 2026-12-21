@@ -1,12 +1,19 @@
-# Nuxt dev/build outputs
+# Build & framework outputs
 .output
 .data
 .nuxt
 .nitro
 .cache
+.tanstack
 dist
+src/routeTree.gen.ts
+docs/dist
+docs/.tanstack
+docs/.cloudflare
+docs/.source
+docs/src/routeTree.gen.ts
 
-# Local dev runtime data (NUXT_DATA_DIR)
+# Local dev runtime data (SLITE_DATA_DIR / NUXT_DATA_DIR)
 /data/
 
 # Node dependencies
@@ -25,10 +32,14 @@ node_modules
 .env
 .env.*
 !.env.example
+.dev.*
+
+# Generated assets
+public/world.json
+public/countries.geojson
+public/sphere.bin
 site
 cache
-public/world.json
-.dev.*
 .kiro/steering/locale.md
 
 .claude

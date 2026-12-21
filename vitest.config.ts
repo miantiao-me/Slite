@@ -1,22 +1,19 @@
-import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vitest/config'
 
-const require = createRequire(import.meta.url)
-const nuxtRequire = createRequire(require.resolve('nuxt/package.json'))
+import { configDefaults, defineConfig } from 'vite-plus/test/config'
 
 export default defineConfig({
   resolve: {
     alias: {
-      'vue': nuxtRequire.resolve('vue'),
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
       '#shared': fileURLToPath(new URL('./shared', import.meta.url)),
-      '@': fileURLToPath(new URL('./app', import.meta.url)),
-      '~': fileURLToPath(new URL('./app', import.meta.url)),
     },
   },
   test: {
     environment: 'node',
     include: ['tests/**/*.spec.ts'],
+    exclude: [...configDefaults.exclude, 'docs/**'],
+    globals: true,
     fileParallelism: false,
     maxWorkers: 1,
     setupFiles: ['./tests/setup.ts'],

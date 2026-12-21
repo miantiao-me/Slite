@@ -1,9 +1,10 @@
-import type { H3Event } from 'h3'
-import type { FilterQuery, Query } from '../../shared/schemas/query'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+
+import type { H3Event } from 'nitro/h3'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+
 import { links } from '../../server/database/schema'
 import { closeDatabase, initializeDatabase } from '../../server/database/sqlite'
 import {
@@ -15,11 +16,15 @@ import {
   buildViewsQuery,
 } from '../../server/utils/analytics-queries'
 import { compileAnalyticsQuery } from '../../server/utils/analytics-sql'
+import type { FilterQuery, Query } from '../../shared/schemas/query'
 
-vi.hoisted(() => {
-  Object.assign(globalThis, {
-    useRuntimeConfig: () => ({ listQueryLimit: '500', adminEmails: 'admin@example.com' }),
-  })
+beforeEach(() => {
+  vi.stubEnv('SLITE_LIST_QUERY_LIMIT', '500')
+  vi.stubEnv('SLITE_ADMIN_EMAILS', 'admin@example.com')
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
 })
 
 vi.mock('../../server/database/analytics', () => ({ queryAnalytics: vi.fn() }))
@@ -52,37 +57,49 @@ vi.mock('../../server/utils/access-log', async () => {
   return {
     blobsMap,
     doublesMap,
-    logsMap: Object.fromEntries([
-      ...Object.entries(blobsMap),
-      ...Object.entries(doublesMap),
-    ].map(([column, name]) => [name, column])),
+    logsMap: Object.fromEntries(
+      [...Object.entries(blobsMap), ...Object.entries(doublesMap)].map(([column, name]) => [
+        name,
+        column,
+      ]),
+    ),
   }
 })
 
-const event = { context: { authMethod: 'site-token', userEmail: 'root@localhost' } } as unknown as H3Event
+const event = {
+  context: { authMethod: 'site-token', userEmail: 'root@localhost' },
+} as unknown as H3Event
 const filters: FilterQuery = { slug: 'abc' }
 
 describe('analytics query builders', () => {
   it('compiles counters without a LIMIT clause', () => {
     const compiled = compileAnalyticsQuery(buildCountersQuery(filters, event))
 
-    expect(compiled.sql).toBe('select COUNT(*) as visits, COUNT(DISTINCT blob4) as visitors, COUNT(DISTINCT NULLIF(blob5, ?)) as referers from access_events where blob1 in (?)')
+    expect(compiled.sql).toBe(
+      'select COUNT(*) as visits, COUNT(DISTINCT blob4) as visitors, COUNT(DISTINCT NULLIF(blob5, ?)) as referers from access_events where blob1 in (?)',
+    )
     expect(compiled.parameters).toEqual(['', 'abc'])
   })
 
   it('compiles views buckets with the client timezone and no LIMIT', () => {
-    const compiled = compileAnalyticsQuery(buildViewsQuery({ ...filters, unit: 'hour', clientTimezone: 'Asia/Shanghai' }, event))
+    const compiled = compileAnalyticsQuery(
+      buildViewsQuery({ ...filters, unit: 'hour', clientTimezone: 'Asia/Shanghai' }, event),
+    )
 
-    expect(compiled.sql).toContain('strftime(timezone(\'Asia/Shanghai\', timestamp), \'%Y-%m-%d %H\') as time')
+    expect(compiled.sql).toContain(
+      "strftime(timezone('Asia/Shanghai', timestamp), '%Y-%m-%d %H') as time",
+    )
     expect(compiled.sql).toContain('group by time')
     expect(compiled.sql).not.toContain('limit')
     expect(compiled.parameters).toEqual(['abc'])
   })
 
   it('falls back to Etc/UTC for an unknown client timezone', () => {
-    const compiled = compileAnalyticsQuery(buildViewsQuery({ unit: 'day', clientTimezone: 'Not/A-Zone' }, event))
+    const compiled = compileAnalyticsQuery(
+      buildViewsQuery({ unit: 'day', clientTimezone: 'Not/A-Zone' }, event),
+    )
 
-    expect(compiled.sql).toContain('\'Etc/UTC\'')
+    expect(compiled.sql).toContain("'Etc/UTC'")
   })
 
   it('compiles the heatmap without a LIMIT clause', () => {
@@ -101,14 +118,23 @@ describe('analytics query builders', () => {
   })
 
   it('supports filtering and grouping by domain via blob17', () => {
-    const query: Query & { type: 'domain' } = { type: 'domain', domain: 'go.example.com', limit: 10 }
+    const query: Query & { type: 'domain' } = {
+      type: 'domain',
+      domain: 'go.example.com',
+      limit: 10,
+    }
     const compiled = compileAnalyticsQuery(buildMetricsQuery(query, event))
 
-    expect(compiled.sql).toContain('select blob17 as name, COUNT(*) as count from access_events where blob17 in (?) group by name order by count desc limit 10')
+    expect(compiled.sql).toContain(
+      'select blob17 as name, COUNT(*) as count from access_events where blob17 in (?) group by name order by count desc limit 10',
+    )
     expect(compiled.parameters).toEqual(['go.example.com'])
   })
 
-  it.each([['utm_source', 'blob18'], ['utm_campaign', 'blob19']] as const)('groups by %s and matches both UTM labels exactly', (type, column) => {
+  it.each([
+    ['utm_source', 'blob18'],
+    ['utm_campaign', 'blob19'],
+  ] as const)('groups by %s and matches both UTM labels exactly', (type, column) => {
     const filters = { utm_source: 'posters,print', utm_campaign: '' }
     const metrics = compileAnalyticsQuery(buildMetricsQuery({ type, ...filters, limit: 10 }, event))
     expect(metrics.sql).toContain(`select ${column} as name`)
@@ -146,26 +172,55 @@ describe('analytics query builders', () => {
     const dir = await mkdtemp(join(tmpdir(), 'slite-analytics-owner-'))
     try {
       const db = initializeDatabase(dir)
-      const emptyUserEvent = { context: { authMethod: 'access-user', userEmail: 'empty@example.com' } } as unknown as H3Event
+      const emptyUserEvent = {
+        context: { authMethod: 'access-user', userEmail: 'empty@example.com' },
+      } as unknown as H3Event
       const emptyCompiled = compileAnalyticsQuery(buildCountersQuery({}, emptyUserEvent))
       expect(emptyCompiled.sql).toContain('1 = 0')
       expect(emptyCompiled.sql).not.toContain('group by')
 
       const now = Math.floor(Date.now() / 1000)
-      db.insert(links).values([
-        { slug: 'own-slug', id: 'shared-id', url: 'https://example.com', normalizedUrl: 'https://example.com', createdAt: now, updatedAt: now, ownerEmail: 'alice@example.com' },
-        { slug: 'other-slug', id: 'shared-id', url: 'https://example.com', normalizedUrl: 'https://example.com', createdAt: now, updatedAt: now, ownerEmail: 'bob@example.com' },
-        { slug: 'bob-only', id: 'bob-id', url: 'https://example.com', normalizedUrl: 'https://example.com', createdAt: now, updatedAt: now, ownerEmail: 'bob@example.com' },
-      ]).run()
+      db.insert(links)
+        .values([
+          {
+            slug: 'own-slug',
+            id: 'shared-id',
+            url: 'https://example.com',
+            normalizedUrl: 'https://example.com',
+            createdAt: now,
+            updatedAt: now,
+            ownerEmail: 'alice@example.com',
+          },
+          {
+            slug: 'other-slug',
+            id: 'shared-id',
+            url: 'https://example.com',
+            normalizedUrl: 'https://example.com',
+            createdAt: now,
+            updatedAt: now,
+            ownerEmail: 'bob@example.com',
+          },
+          {
+            slug: 'bob-only',
+            id: 'bob-id',
+            url: 'https://example.com',
+            normalizedUrl: 'https://example.com',
+            createdAt: now,
+            updatedAt: now,
+            ownerEmail: 'bob@example.com',
+          },
+        ])
+        .run()
 
-      const aliceEvent = { context: { authMethod: 'access-user', userEmail: 'alice@example.com' } } as unknown as H3Event
+      const aliceEvent = {
+        context: { authMethod: 'access-user', userEmail: 'alice@example.com' },
+      } as unknown as H3Event
       const scoped = compileAnalyticsQuery(buildCountersQuery({}, aliceEvent))
       expect(scoped.sql).toContain('(index1 = ? and blob1 in (?))')
       expect(scoped.parameters).toEqual(['', 'shared-id', 'own-slug'])
 
-      expect(() => buildCountersQuery({ id: 'bob-id' }, aliceEvent)).toThrow()
-    }
-    finally {
+      expect(() => buildCountersQuery({ id: 'bob-id' }, aliceEvent)).toThrow('Not Found')
+    } finally {
       closeDatabase()
       await rm(dir, { recursive: true, force: true })
     }

@@ -1,6 +1,8 @@
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+
+import { describe, expect, it } from 'vite-plus/test'
+
 import { fetch, fetchWithAuth, postJson, server, TEST_PNG_BYTES, useTestServer } from '../utils'
 
 useTestServer()
@@ -21,7 +23,7 @@ describe('/api/upload/image', () => {
       })
       expect(response.status).toBe(200)
 
-      const data = await response.json() as { url: string, key: string }
+      const data = (await response.json()) as { url: string; key: string }
       key = data.key
       expect(data.url).toBe(`/_assets/${data.key}`)
       expect(data.key).toMatch(new RegExp(`^images/${slug}/[a-z0-9]+\\.png$`))
@@ -32,17 +34,18 @@ describe('/api/upload/image', () => {
       expect(assetResponse.headers.get('Content-Type')).toBe('image/png')
       expect(assetResponse.headers.get('ETag')).toBeTruthy()
       expect(assetResponse.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable')
-    }
-    finally {
-      if (key)
-        await rm(join(server.dataDir, 'files', key), { force: true })
+    } finally {
+      if (key) await rm(join(server.dataDir, 'files', key), { force: true })
     }
   })
 
   it('stores and serves an ICO favicon with an .ico extension and image/x-icon content-type', async () => {
     const formData = new FormData()
     const slug = `upload-${crypto.randomUUID()}`
-    formData.append('file', new File([TEST_PNG_BYTES], 'favicon.ico', { type: 'image/vnd.microsoft.icon' }))
+    formData.append(
+      'file',
+      new File([TEST_PNG_BYTES], 'favicon.ico', { type: 'image/vnd.microsoft.icon' }),
+    )
     formData.append('slug', slug)
     formData.append('kind', 'favicon')
 
@@ -54,7 +57,7 @@ describe('/api/upload/image', () => {
       })
       expect(response.status).toBe(200)
 
-      const data = await response.json() as { url: string, key: string }
+      const data = (await response.json()) as { url: string; key: string }
       key = data.key
       expect(key).toMatch(new RegExp(`^images/${slug}/[a-z0-9]+\\.ico$`))
 
@@ -62,10 +65,8 @@ describe('/api/upload/image', () => {
       expect(assetResponse.status).toBe(200)
       expect(assetResponse.headers.get('Content-Type')).toBe('image/x-icon')
       expect(new Uint8Array(await assetResponse.arrayBuffer())).toEqual(TEST_PNG_BYTES)
-    }
-    finally {
-      if (key)
-        await rm(join(server.dataDir, 'files', key), { force: true })
+    } finally {
+      if (key) await rm(join(server.dataDir, 'files', key), { force: true })
     }
   })
 
@@ -92,12 +93,15 @@ describe('/api/upload/image', () => {
     expect(response.status).toBe(403)
   })
 
-  it.each(['../escape', '..\\escape', '%2e%2e', '/absolute'])('rejects traversal upload slug %s', async (slug) => {
-    const body = new FormData()
-    body.append('file', new File([TEST_PNG_BYTES], 'fixture.png', { type: 'image/png' }))
-    body.append('slug', slug)
-    expect((await fetchWithAuth('/api/upload/image', { method: 'POST', body })).status).toBe(400)
-  })
+  it.each(['../escape', '..\\escape', '%2e%2e', '/absolute'])(
+    'rejects traversal upload slug %s',
+    async (slug) => {
+      const body = new FormData()
+      body.append('file', new File([TEST_PNG_BYTES], 'fixture.png', { type: 'image/png' }))
+      body.append('slug', slug)
+      expect((await fetchWithAuth('/api/upload/image', { method: 'POST', body })).status).toBe(400)
+    },
+  )
 
   it.each([
     '/_assets/images/test/%2e%2e%2f%2e%2e%2fslite.sqlite',
@@ -184,8 +188,7 @@ describe('/api/upload/image', () => {
       try {
         await stat(target)
         return true
-      }
-      catch {
+      } catch {
         return false
       }
     }
@@ -197,20 +200,37 @@ describe('/api/upload/image', () => {
       await writeFile(fileDelOld, TEST_PNG_BYTES)
       await writeFile(fileDelCurrent, TEST_PNG_BYTES)
 
-      expect((await postJson('/api/link/create', { url: 'https://example.com/a', slug: slugA, image: `/_assets/images/${slugA}/keep.png` })).status).toBe(201)
-      expect((await postJson('/api/link/create', { url: 'https://example.com/b', slug: slugB, favicon: `/_assets/images/${slugB}/current.ico` })).status).toBe(201)
+      expect(
+        (
+          await postJson('/api/link/create', {
+            url: 'https://example.com/a',
+            slug: slugA,
+            image: `/_assets/images/${slugA}/keep.png`,
+          })
+        ).status,
+      ).toBe(201)
+      expect(
+        (
+          await postJson('/api/link/create', {
+            url: 'https://example.com/b',
+            slug: slugB,
+            favicon: `/_assets/images/${slugB}/current.ico`,
+          })
+        ).status,
+      ).toBe(201)
 
       // Default delete leaves uploaded assets untouched.
       expect((await postJson('/api/link/delete', { slug: slugA })).status).toBe(200)
       expect(await exists(fileKeep)).toBe(true)
 
       // Opt-in deleteAssets removes every stored file under images/<slug>/ without affecting other slugs.
-      expect((await postJson('/api/link/delete', { slug: slugB, deleteAssets: true })).status).toBe(200)
+      expect((await postJson('/api/link/delete', { slug: slugB, deleteAssets: true })).status).toBe(
+        200,
+      )
       expect(await exists(fileDelOld)).toBe(false)
       expect(await exists(fileDelCurrent)).toBe(false)
       expect(await exists(fileKeep)).toBe(true)
-    }
-    finally {
+    } finally {
       await rm(dirA, { recursive: true, force: true })
       await rm(dirB, { recursive: true, force: true })
     }

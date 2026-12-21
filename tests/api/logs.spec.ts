@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
+
 import { fetch, fetchWithAuth, useTestServer } from '../utils'
 
 useTestServer()
@@ -16,7 +17,9 @@ describe('/api/logs/events', () => {
 
   it('returns events with time filter', async () => {
     const now = Math.floor(Date.now() / 1000)
-    const response = await fetchWithAuth(`/api/logs/events?slug=1&startAt=${now - 86400}&endAt=${now}&limit=10`)
+    const response = await fetchWithAuth(
+      `/api/logs/events?slug=1&startAt=${now - 86400}&endAt=${now}&limit=10`,
+    )
 
     expect(response.status).toBe(200)
     expect(await response.json()).toBeInstanceOf(Array)
@@ -48,17 +51,19 @@ describe('/api/logs/locations', () => {
 
     expect(response.status).toBe(200)
 
-    const data = await response.json() as { data: unknown[] }
+    const data = (await response.json()) as { data: unknown[] }
     expect(data).toHaveProperty('data')
     expect(data.data.length).toBeLessThanOrEqual(10)
   })
 
   it('returns locations with time filter', async () => {
     const now = Math.floor(Date.now() / 1000)
-    const response = await fetchWithAuth(`/api/logs/locations?slug=1&startAt=${now - 86400}&endAt=${now}&limit=10`)
+    const response = await fetchWithAuth(
+      `/api/logs/locations?slug=1&startAt=${now - 86400}&endAt=${now}&limit=10`,
+    )
 
     expect(response.status).toBe(200)
-    const data = await response.json() as { data: unknown[] }
+    const data = (await response.json()) as { data: unknown[] }
     expect(data.data.length).toBeLessThanOrEqual(10)
   })
 
@@ -66,7 +71,7 @@ describe('/api/logs/locations', () => {
     const response = await fetchWithAuth('/api/logs/locations?limit=10')
 
     expect(response.status).toBe(200)
-    const data = await response.json() as { data: unknown[] }
+    const data = (await response.json()) as { data: unknown[] }
     expect(data.data.length).toBeLessThanOrEqual(10)
   })
 

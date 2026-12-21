@@ -1,6 +1,8 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+
+import { describe, expect, it } from 'vite-plus/test'
+
 import { deleteStoredLinks, fetch, postJson, server, useTestServer } from '../utils'
 
 useTestServer()
@@ -17,21 +19,24 @@ describe('local link backups', () => {
       const directory = join(server.dataDir, 'backups')
       const names = await readdir(directory)
       expect(names.length).toBeGreaterThan(0)
-      const name = names.find(name => name.endsWith('.json'))!
+      const name = names.find((name) => name.endsWith('.json'))!
       expect(name).toBeTruthy()
       const text = await readFile(join(directory, name), 'utf8')
       const backup = JSON.parse(text)
       expect(backup.links).toContainEqual(expect.objectContaining(link))
       expect(backup.count).toBe(backup.links.length)
-      for (const path of [`/_assets/backups/${name}`, `/backups/${name}`, `/_assets/images/%2e%2e%2f%2e%2e%2fbackups/${name}`]) {
+      for (const path of [
+        `/_assets/backups/${name}`,
+        `/backups/${name}`,
+        `/_assets/images/%2e%2e%2f%2e%2e%2fbackups/${name}`,
+      ]) {
         const publicResponse = await fetch(path)
         expect(await publicResponse.text()).not.toContain(slug)
       }
       await server.restart()
       expect((await stat(join(directory, name))).size).toBeGreaterThan(0)
       expect(await readFile(join(directory, name), 'utf8')).toBe(text)
-    }
-    finally {
+    } finally {
       await deleteStoredLinks([slug])
     }
   })

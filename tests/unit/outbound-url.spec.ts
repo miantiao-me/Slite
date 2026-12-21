@@ -1,10 +1,18 @@
 import type { LookupOptions } from 'node:dns'
-import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { AddressInfo } from 'node:net'
-import type { OutboundAddress, OutboundConnector, OutboundRequest, OutboundResolver, OutboundResponse } from '../../server/utils/outbound-url'
 import { getEventListeners, once } from 'node:events'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
-import { describe, expect, it, vi } from 'vitest'
+import type { AddressInfo } from 'node:net'
+
+import { describe, expect, it, vi } from 'vite-plus/test'
+
+import type {
+  OutboundAddress,
+  OutboundConnector,
+  OutboundRequest,
+  OutboundResolver,
+  OutboundResponse,
+} from '../../server/utils/outbound-url'
 import {
   createPinnedLookup,
   isPublicAddress,
@@ -29,7 +37,9 @@ function startServer(handler: (request: IncomingMessage, response: ServerRespons
       port,
       close: async () => {
         server.closeAllConnections()
-        await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+        await new Promise<void>((resolve, reject) =>
+          server.close((error) => (error ? reject(error) : resolve())),
+        )
       },
     }
   })
@@ -39,7 +49,11 @@ function publicResolver(): OutboundResolver {
   return vi.fn(async () => [PUBLIC_IPV4])
 }
 
-function lookupOnce(lookup: ReturnType<typeof createPinnedLookup>, hostname: string, options: LookupOptions = {}) {
+function lookupOnce(
+  lookup: ReturnType<typeof createPinnedLookup>,
+  hostname: string,
+  options: LookupOptions = {},
+) {
   return new Promise<string[]>((resolve, reject) => {
     lookup(hostname, options, (error, address) => {
       if (error) {
@@ -47,15 +61,18 @@ function lookupOnce(lookup: ReturnType<typeof createPinnedLookup>, hostname: str
         return
       }
 
-      resolve(Array.isArray(address) ? address.map(item => item.address) : [address])
+      resolve(Array.isArray(address) ? address.map((item) => item.address) : [address])
     })
   })
 }
 
 async function expectSettledWithin(promise: Promise<unknown>, milliseconds: number): Promise<void> {
   const outcome = await Promise.race([
-    promise.then(() => 'settled', () => 'settled'),
-    new Promise(resolve => setTimeout(resolve, milliseconds, 'pending')),
+    promise.then(
+      () => 'settled',
+      () => 'settled',
+    ),
+    new Promise((resolve) => setTimeout(resolve, milliseconds, 'pending')),
   ])
 
   expect(outcome).toBe('settled')
@@ -152,8 +169,12 @@ describe('resolvePublicAddresses', () => {
   })
 
   it('rejects private DNS answers', async () => {
-    const resolver = vi.fn(async (): Promise<OutboundAddress[]> => [{ address: '10.0.0.5', family: 4 }])
-    await expect(resolvePublicAddresses('internal.test', resolver)).rejects.toBeInstanceOf(OutboundUrlError)
+    const resolver = vi.fn(async (): Promise<OutboundAddress[]> => [
+      { address: '10.0.0.5', family: 4 },
+    ])
+    await expect(resolvePublicAddresses('internal.test', resolver)).rejects.toBeInstanceOf(
+      OutboundUrlError,
+    )
   })
 
   it('rejects mixed public and private DNS answers', async () => {
@@ -161,24 +182,32 @@ describe('resolvePublicAddresses', () => {
       PUBLIC_IPV4,
       { address: '127.0.0.1', family: 4 },
     ])
-    await expect(resolvePublicAddresses('mixed.test', resolver)).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(resolvePublicAddresses('mixed.test', resolver)).rejects.toBeInstanceOf(
+      OutboundUrlError,
+    )
   })
 
   it('rejects empty DNS answers without connecting', async () => {
     const resolver = vi.fn(async (): Promise<OutboundAddress[]> => [])
-    await expect(resolvePublicAddresses('empty.test', resolver)).rejects.toThrow('Unable to resolve host')
+    await expect(resolvePublicAddresses('empty.test', resolver)).rejects.toThrow(
+      'Unable to resolve host',
+    )
   })
 
   it('rejects private literals without DNS resolution', async () => {
     const resolver = vi.fn(async (): Promise<OutboundAddress[]> => [PUBLIC_IPV4])
     await expect(resolvePublicAddresses('[::1]', resolver)).rejects.toBeInstanceOf(OutboundUrlError)
-    await expect(resolvePublicAddresses('169.254.169.254', resolver)).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(resolvePublicAddresses('169.254.169.254', resolver)).rejects.toBeInstanceOf(
+      OutboundUrlError,
+    )
     expect(resolver).not.toHaveBeenCalled()
   })
 
   it('keeps public literals without DNS resolution', async () => {
     const resolver = vi.fn(async (): Promise<OutboundAddress[]> => [])
-    await expect(resolvePublicAddresses('8.8.8.8', resolver)).resolves.toEqual([{ address: '8.8.8.8', family: 4 }])
+    await expect(resolvePublicAddresses('8.8.8.8', resolver)).resolves.toEqual([
+      { address: '8.8.8.8', family: 4 },
+    ])
     expect(resolver).not.toHaveBeenCalled()
   })
 })
@@ -204,7 +233,9 @@ describe('raceWithAbort', () => {
   it('removes its listener when the promise rejects first', async () => {
     const controller = new AbortController()
 
-    await expect(raceWithAbort(Promise.reject(new Error('resolution failed')), controller.signal)).rejects.toThrow('resolution failed')
+    await expect(
+      raceWithAbort(Promise.reject(new Error('resolution failed')), controller.signal),
+    ).rejects.toThrow('resolution failed')
     expect(getEventListeners(controller.signal, 'abort')).toHaveLength(0)
   })
 
@@ -212,7 +243,9 @@ describe('raceWithAbort', () => {
     const controller = new AbortController()
     controller.abort(new Error('already aborted'))
 
-    await expect(raceWithAbort(Promise.resolve('done'), controller.signal)).rejects.toThrow('already aborted')
+    await expect(raceWithAbort(Promise.resolve('done'), controller.signal)).rejects.toThrow(
+      'already aborted',
+    )
   })
 })
 
@@ -223,10 +256,7 @@ describe('createPinnedLookup', () => {
   })
 
   it('returns every validated address when all answers are requested', async () => {
-    const lookup = createPinnedLookup([
-      PUBLIC_IPV4,
-      { address: '2606:4700:4700::1111', family: 6 },
-    ])
+    const lookup = createPinnedLookup([PUBLIC_IPV4, { address: '2606:4700:4700::1111', family: 6 }])
     await expect(lookupOnce(lookup, 'anything.invalid', { all: true })).resolves.toEqual([
       '93.184.216.34',
       '2606:4700:4700::1111',
@@ -235,7 +265,9 @@ describe('createPinnedLookup', () => {
 
   it('fails when no validated address matches the requested family', async () => {
     const lookup = createPinnedLookup([PUBLIC_IPV4])
-    await expect(lookupOnce(lookup, 'anything.invalid', { all: true, family: 6 })).rejects.toMatchObject({ code: 'ENOTFOUND' })
+    await expect(
+      lookupOnce(lookup, 'anything.invalid', { all: true, family: 6 }),
+    ).rejects.toMatchObject({ code: 'ENOTFOUND' })
   })
 })
 
@@ -244,8 +276,12 @@ describe('requestPublicUrl', () => {
     const resolver = publicResolver()
     const connector = vi.fn(async (): Promise<OutboundResponse> => ({ status: 200, headers: {} }))
 
-    await expect(requestPublicUrl('file:///etc/passwd', { timeoutMs: 1000, resolver, connector })).rejects.toBeInstanceOf(OutboundUrlError)
-    await expect(requestPublicUrl('ftp://example.test/file', { timeoutMs: 1000, resolver, connector })).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(
+      requestPublicUrl('file:///etc/passwd', { timeoutMs: 1000, resolver, connector }),
+    ).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(
+      requestPublicUrl('ftp://example.test/file', { timeoutMs: 1000, resolver, connector }),
+    ).rejects.toBeInstanceOf(OutboundUrlError)
     expect(resolver).not.toHaveBeenCalled()
     expect(connector).not.toHaveBeenCalled()
   })
@@ -254,7 +290,13 @@ describe('requestPublicUrl', () => {
     const resolver = publicResolver()
     const connector = vi.fn(async (): Promise<OutboundResponse> => ({ status: 200, headers: {} }))
 
-    await expect(requestPublicUrl('http://user:secret@example.test/', { timeoutMs: 1000, resolver, connector })).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(
+      requestPublicUrl('http://user:secret@example.test/', {
+        timeoutMs: 1000,
+        resolver,
+        connector,
+      }),
+    ).rejects.toBeInstanceOf(OutboundUrlError)
     expect(connector).not.toHaveBeenCalled()
   })
 
@@ -262,9 +304,19 @@ describe('requestPublicUrl', () => {
     const resolver = publicResolver()
     const connector = vi.fn(async (): Promise<OutboundResponse> => ({ status: 200, headers: {} }))
 
-    await expect(requestPublicUrl('http://169.254.169.254/latest/meta-data', { timeoutMs: 1000, resolver, connector })).rejects.toBeInstanceOf(OutboundUrlError)
-    await expect(requestPublicUrl('http://[::1]:8080/', { timeoutMs: 1000, resolver, connector })).rejects.toBeInstanceOf(OutboundUrlError)
-    await expect(requestPublicUrl('http://[::ffff:7f00:1]/', { timeoutMs: 1000, resolver, connector })).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(
+      requestPublicUrl('http://169.254.169.254/latest/meta-data', {
+        timeoutMs: 1000,
+        resolver,
+        connector,
+      }),
+    ).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(
+      requestPublicUrl('http://[::1]:8080/', { timeoutMs: 1000, resolver, connector }),
+    ).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(
+      requestPublicUrl('http://[::ffff:7f00:1]/', { timeoutMs: 1000, resolver, connector }),
+    ).rejects.toBeInstanceOf(OutboundUrlError)
     expect(resolver).not.toHaveBeenCalled()
     expect(connector).not.toHaveBeenCalled()
   })
@@ -272,17 +324,21 @@ describe('requestPublicUrl', () => {
   it('rejects private and mixed DNS answers without connecting', async () => {
     const connector = vi.fn(async (): Promise<OutboundResponse> => ({ status: 200, headers: {} }))
 
-    await expect(requestPublicUrl('http://private.test/', {
-      timeoutMs: 1000,
-      resolver: vi.fn(async () => [{ address: '10.0.0.5', family: 4 as const }]),
-      connector,
-    })).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(
+      requestPublicUrl('http://private.test/', {
+        timeoutMs: 1000,
+        resolver: vi.fn(async () => [{ address: '10.0.0.5', family: 4 as const }]),
+        connector,
+      }),
+    ).rejects.toBeInstanceOf(OutboundUrlError)
 
-    await expect(requestPublicUrl('http://mixed.test/', {
-      timeoutMs: 1000,
-      resolver: vi.fn(async () => [PUBLIC_IPV4, { address: '192.168.1.10', family: 4 as const }]),
-      connector,
-    })).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(
+      requestPublicUrl('http://mixed.test/', {
+        timeoutMs: 1000,
+        resolver: vi.fn(async () => [PUBLIC_IPV4, { address: '192.168.1.10', family: 4 as const }]),
+        connector,
+      }),
+    ).rejects.toBeInstanceOf(OutboundUrlError)
 
     expect(connector).not.toHaveBeenCalled()
   })
@@ -300,16 +356,17 @@ describe('requestPublicUrl', () => {
         headers: { location: `http://127.0.0.1:${privateTarget.port}/secret` },
       }))
 
-      await expect(requestPublicUrl('http://public.test/start', {
-        timeoutMs: 1000,
-        resolver: publicResolver(),
-        connector,
-      })).rejects.toBeInstanceOf(OutboundUrlError)
+      await expect(
+        requestPublicUrl('http://public.test/start', {
+          timeoutMs: 1000,
+          resolver: publicResolver(),
+          connector,
+        }),
+      ).rejects.toBeInstanceOf(OutboundUrlError)
 
       expect(connector).toHaveBeenCalledTimes(1)
       expect(privateHits).toBe(0)
-    }
-    finally {
+    } finally {
       await privateTarget.close()
     }
   })
@@ -320,18 +377,19 @@ describe('requestPublicUrl', () => {
       headers: { location: 'http://169.254.169.254/latest/meta-data/' },
     }))
 
-    await expect(requestPublicUrl('http://public.test/start', {
-      timeoutMs: 1000,
-      resolver: publicResolver(),
-      connector,
-    })).rejects.toBeInstanceOf(OutboundUrlError)
+    await expect(
+      requestPublicUrl('http://public.test/start', {
+        timeoutMs: 1000,
+        resolver: publicResolver(),
+        connector,
+      }),
+    ).rejects.toBeInstanceOf(OutboundUrlError)
     expect(connector).toHaveBeenCalledTimes(1)
   })
 
   it('follows public redirects and resolves relative locations', async () => {
     const resolver = vi.fn(async (hostname: string): Promise<OutboundAddress[]> => {
-      if (hostname === 'first.test' || hostname === 'second.test')
-        return [PUBLIC_IPV4]
+      if (hostname === 'first.test' || hostname === 'second.test') return [PUBLIC_IPV4]
       throw new Error(`Unexpected hostname: ${hostname}`)
     })
     const connector = vi.fn(async ({ url }: OutboundRequest): Promise<OutboundResponse> => {
@@ -340,7 +398,9 @@ describe('requestPublicUrl', () => {
       return { status: 204, headers: {} }
     })
 
-    await expect(requestPublicUrl('http://first.test/start', { timeoutMs: 1000, resolver, connector })).resolves.toMatchObject({ status: 204, url: 'http://second.test/redirected' })
+    await expect(
+      requestPublicUrl('http://first.test/start', { timeoutMs: 1000, resolver, connector }),
+    ).resolves.toMatchObject({ status: 204, url: 'http://second.test/redirected' })
     expect(connector).toHaveBeenCalledTimes(2)
     expect(connector.mock.calls[1]![0].url.href).toBe('http://second.test/redirected')
   })
@@ -352,9 +412,14 @@ describe('requestPublicUrl', () => {
       // A rebinding resolver would answer 127.0.0.1 on the second lookup.
       return resolutions === 1 ? [PUBLIC_IPV4] : [{ address: '127.0.0.1', family: 4 }]
     })
-    const connector = vi.fn(async (_request: OutboundRequest): Promise<OutboundResponse> => ({ status: 200, headers: {} }))
+    const connector = vi.fn(async (_request: OutboundRequest): Promise<OutboundResponse> => ({
+      status: 200,
+      headers: {},
+    }))
 
-    await expect(requestPublicUrl('http://rebind.test/', { timeoutMs: 1000, resolver, connector })).resolves.toMatchObject({ status: 200 })
+    await expect(
+      requestPublicUrl('http://rebind.test/', { timeoutMs: 1000, resolver, connector }),
+    ).resolves.toMatchObject({ status: 200 })
     expect(resolutions).toBe(1)
     expect(connector).toHaveBeenCalledTimes(1)
     expect(connector.mock.calls[0]![0].addresses).toEqual([PUBLIC_IPV4])
@@ -366,28 +431,37 @@ describe('requestPublicUrl', () => {
       headers: { location: `${url.pathname}-next` },
     }))
 
-    await expect(requestPublicUrl('http://public.test/start', {
-      timeoutMs: 5000,
-      resolver: publicResolver(),
-      connector,
-    })).rejects.toThrow(/Too many redirects/)
+    await expect(
+      requestPublicUrl('http://public.test/start', {
+        timeoutMs: 5000,
+        resolver: publicResolver(),
+        connector,
+      }),
+    ).rejects.toThrow(/Too many redirects/)
     expect(connector).toHaveBeenCalledTimes(MAX_REDIRECTS + 1)
   })
 
   it('aborts the connector when the timeout expires', async () => {
     let aborted = false
-    const connector: OutboundConnector = ({ signal }) => new Promise((_resolve, reject) => {
-      signal.addEventListener('abort', () => {
-        aborted = true
-        reject(signal.reason)
-      }, { once: true })
-    })
+    const connector: OutboundConnector = ({ signal }) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener(
+          'abort',
+          () => {
+            aborted = true
+            reject(signal.reason)
+          },
+          { once: true },
+        )
+      })
 
-    await expect(requestPublicUrl('http://public.test/slow', {
-      timeoutMs: 20,
-      resolver: publicResolver(),
-      connector,
-    })).rejects.toBeTruthy()
+    await expect(
+      requestPublicUrl('http://public.test/slow', {
+        timeoutMs: 20,
+        resolver: publicResolver(),
+        connector,
+      }),
+    ).rejects.toBeTruthy()
     expect(aborted).toBe(true)
   })
 
@@ -446,9 +520,12 @@ describe('requestPublicUrl', () => {
   it('handles a resolver that rejects after the request aborted', async () => {
     const controller = new AbortController()
     let failResolution: (error: Error) => void = () => {}
-    const resolver = vi.fn(() => new Promise<OutboundAddress[]>((_resolve, reject) => {
-      failResolution = reject
-    }))
+    const resolver = vi.fn(
+      () =>
+        new Promise<OutboundAddress[]>((_resolve, reject) => {
+          failResolution = reject
+        }),
+    )
 
     const pending = requestPublicUrl('http://late.test/', {
       timeoutMs: 5000,
@@ -459,7 +536,7 @@ describe('requestPublicUrl', () => {
 
     await expect(pending).rejects.toBeTruthy()
     failResolution(new Error('late DNS failure'))
-    await new Promise(resolve => setImmediate(resolve))
+    await new Promise((resolve) => setImmediate(resolve))
   })
 })
 
@@ -482,8 +559,7 @@ describe('sendPinnedRequest', () => {
 
       expect(response.status).toBe(204)
       expect(receivedHost).toBe(`pinned.invalid:${target.port}`)
-    }
-    finally {
+    } finally {
       await target.close()
     }
   })
@@ -504,8 +580,7 @@ describe('sendPinnedRequest', () => {
 
       expect(response.status).toBe(302)
       expect(response.headers.location).toBe('/somewhere-else')
-    }
-    finally {
+    } finally {
       await target.close()
     }
   })
@@ -530,12 +605,13 @@ describe('sendPinnedRequest', () => {
       })
 
       expect(response.status).toBe(200)
-      await expect(Promise.race([
-        closed.then(() => true),
-        new Promise(resolve => setTimeout(resolve, 1000, false)),
-      ])).resolves.toBe(true)
-    }
-    finally {
+      await expect(
+        Promise.race([
+          closed.then(() => true),
+          new Promise((resolve) => setTimeout(resolve, 1000, false)),
+        ]),
+      ).resolves.toBe(true)
+    } finally {
       await target.close()
     }
   })

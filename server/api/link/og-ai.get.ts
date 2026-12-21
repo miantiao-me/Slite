@@ -1,7 +1,11 @@
-import type { H3Event } from 'h3'
-import type { AiMessage } from '../../utils/ai'
+import { defineHandler, defineRouteMeta } from 'nitro'
+import type { H3Event } from 'nitro/h3'
+import { getValidatedQuery } from 'nitro/h3'
 import { z } from 'zod'
+
+import type { AiMessage } from '../../utils/ai'
 import { generateAiText, parseAiResponse, requireAiConfig } from '../../utils/ai'
+import { resolveRedirectLocale } from '../../utils/redirect-i18n'
 
 defineRouteMeta({
   openAPI: {
@@ -26,7 +30,7 @@ defineRouteMeta({
   },
 })
 
-function fallbackMetadata(url: string): { title: string, description: string } {
+function fallbackMetadata(url: string): { title: string; description: string } {
   try {
     const { hostname } = new URL(url)
 
@@ -34,8 +38,7 @@ function fallbackMetadata(url: string): { title: string, description: string } {
       title: hostname.replace(/^www\./, ''),
       description: `Short link for ${url}`,
     }
-  }
-  catch {
+  } catch {
     return {
       title: 'Short Link',
       description: 'Check out this link on Slite.',
@@ -51,29 +54,41 @@ function resolveMetadataLocale(event: H3Event, locale?: string): string {
 
   try {
     return Intl.getCanonicalLocales(value)[0] || resolveRedirectLocale(event)
-  }
-  catch {
+  } catch {
     return resolveRedirectLocale(event)
   }
 }
 
-export default eventHandler(async (event) => {
-  const query = await getValidatedQuery(event, z.object({
-    url: z.url(),
-    locale: z.string().optional(),
-  }).parse)
+export default defineHandler(async (event) => {
+  const query = await getValidatedQuery(
+    event,
+    z.object({
+      url: z.url(),
+      locale: z.string().optional(),
+    }).parse,
+  )
   const { url } = query
   const { aiOgPrompt } = requireAiConfig(event)
   const locale = resolveMetadataLocale(event, query.locale)
 
   const messages: AiMessage[] = [
-    { role: 'system', content: `${aiOgPrompt}\nGenerate the title and description in the language matching this locale: ${locale}.` },
+    {
+      role: 'system',
+      content: `${aiOgPrompt}\nGenerate the title and description in the language matching this locale: ${locale}.`,
+    },
 
     { role: 'user', content: 'https://example.com/' },
-    { role: 'assistant', content: '{"title": "Example", "description": "An example page used in documentation."}' },
+    {
+      role: 'assistant',
+      content: '{"title": "Example", "description": "An example page used in documentation."}',
+    },
 
     { role: 'user', content: 'https://github.com/nuxt/' },
-    { role: 'assistant', content: '{"title": "Nuxt", "description": "Nuxt is an intuitive and extensible Vue framework for creating modern web applications."}' },
+    {
+      role: 'assistant',
+      content:
+        '{"title": "Nuxt", "description": "Nuxt is an intuitive and extensible Vue framework for creating modern web applications."}',
+    },
 
     { role: 'user', content: url },
   ]
@@ -81,8 +96,7 @@ export default eventHandler(async (event) => {
   let response: string
   try {
     response = await generateAiText(event, messages)
-  }
-  catch (error) {
+  } catch (error) {
     console.warn('AI metadata generation failed; using fallback.', error)
     return fallbackMetadata(url)
   }

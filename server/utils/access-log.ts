@@ -1,6 +1,8 @@
-import type { H3Event } from 'h3'
 import { randomUUID } from 'node:crypto'
+
 import { parseAcceptLanguage } from 'intl-parse-accept-language'
+import type { H3Event } from 'nitro/h3'
+import { getHeader } from 'nitro/h3'
 import { UAParser } from 'ua-parser-js'
 import {
   CLIs,
@@ -13,7 +15,10 @@ import {
   Vehicles,
 } from 'ua-parser-js/extensions'
 import { parseURL } from 'ufo'
+
 import { UTM_MAX_LENGTH } from '#shared/schemas/analytics'
+
+import { getRuntimeConfig } from '../config/runtime'
 import { runAnalytics } from '../database/analytics'
 import { lookupGeo } from '../services/geo'
 import { requestClientIp } from './client-ip'
@@ -85,11 +90,18 @@ export const logsMap = Object.fromEntries([
 export function logs2blobs(logs: LogsMap) {
   return (Object.keys(blobsMap) as BlobsKey[])
     .sort((a, b) => toBlobNumber(a) - toBlobNumber(b))
-    .map(key => String(logs[blobsMap[key] as LogsKey] || ''))
+    .map((key) => String(logs[blobsMap[key] as LogsKey] || ''))
 }
 
 function normalizeUtm(value: string | null): string {
-  return value?.replace(/\p{Cc}/gu, '').trim().slice(0, UTM_MAX_LENGTH).toWellFormed().trimEnd() ?? ''
+  return (
+    value
+      ?.replace(/\p{Cc}/gu, '')
+      .trim()
+      .slice(0, UTM_MAX_LENGTH)
+      .toWellFormed()
+      .trimEnd() ?? ''
+  )
 }
 
 export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
@@ -101,28 +113,35 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   const language = (parseAcceptLanguage(acceptLanguage) || [])[0]
 
   const userAgent = getHeader(event, 'user-agent') || ''
-  const uaInfo = (new UAParser(userAgent, {
+  const getExtList = (ext: unknown, key: 'browser' | 'device') =>
+    ((ext as Record<string, unknown[]> | undefined)?.[key] ?? []) as never[]
+  const uaInfo = new UAParser(userAgent, {
+    browser: [
+      ...getExtList(Crawlers, 'browser'),
+      ...getExtList(CLIs, 'browser'),
+      ...getExtList(Emails, 'browser'),
+      ...getExtList(Fetchers, 'browser'),
+      ...getExtList(InApps, 'browser'),
+      ...getExtList(MediaPlayers, 'browser'),
+      ...getExtList(Vehicles, 'browser'),
+    ],
+    device: [...getExtList(ExtraDevices, 'device')],
+  }).getResult()
 
-    // @ts-expect-error
-    browser: [Crawlers.browser || [], CLIs.browser || [], Emails.browser || [], Fetchers.browser || [], InApps.browser || [], MediaPlayers.browser || [], Vehicles.browser || []].flat(),
+  const link = (event.context.link || {}) as { id?: string; url?: string; slug?: string }
 
-    // @ts-expect-error
-    device: [ExtraDevices.device || []].flat(),
-  })).getResult()
+  const isBot =
+    ['crawler', 'fetcher'].includes(uaInfo?.browser?.type || '') ||
+    ['spider', 'bot'].includes(uaInfo?.browser?.name?.toLowerCase() || '')
 
-  const link = event.context.link || {}
-
-  const isBot = ['crawler', 'fetcher'].includes(uaInfo?.browser?.type || '')
-    || ['spider', 'bot'].includes(uaInfo?.browser?.name?.toLowerCase() || '')
-
-  const { disableBotAccessLog } = useRuntimeConfig(event)
+  const { disableBotAccessLog } = getRuntimeConfig(event)
   if (isBot && disableBotAccessLog) {
     console.log('bot access log disabled:', userAgent)
     return
   }
 
   const location = lookupGeo(ip)
-  const params = event.path.includes('?') ? getRequestURL(event).searchParams : undefined
+  const params = event.url.search ? event.url.searchParams : undefined
 
   const logs = {
     url: link.url,
@@ -162,11 +181,18 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
 }
 
 export async function writeAccessLog(event: H3Event, accessLogs: LogsMap): Promise<void> {
-  const link = event.context.link || {}
+  const link = (event.context.link || {}) as { id?: string }
   // Name the columns so the legacy blob16 column keeps its default value.
   const columns = [...Object.keys(blobsMap), ...Object.keys(doublesMap)]
   await runAnalytics(
     `INSERT INTO access_events (event_id, index1, timestamp, ${columns.join(', ')}) VALUES (?, ?, to_timestamp(?), ${columns.map(() => '?').join(', ')})`,
-    [randomUUID(), String(link.id || ''), Date.now() / 1000, ...logs2blobs(accessLogs), accessLogs.latitude ?? null, accessLogs.longitude ?? null],
+    [
+      randomUUID(),
+      String(link.id || ''),
+      Date.now() / 1000,
+      ...logs2blobs(accessLogs),
+      accessLogs.latitude ?? null,
+      accessLogs.longitude ?? null,
+    ],
   )
 }

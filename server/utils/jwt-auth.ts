@@ -1,7 +1,10 @@
-import type { H3Event } from 'h3'
 import type { JWTVerifyGetKey } from 'jose'
-import { getCookie, getHeader } from 'h3'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
+import type { H3Event } from 'nitro/h3'
+import { getCookie, getHeader } from 'nitro/h3'
+
+import { getRuntimeConfig } from '../config/runtime'
+import { requestOrigin } from './origin'
 
 export const ALLOWED_JWT_ALGORITHMS = [
   'RS256',
@@ -16,7 +19,7 @@ export const ALLOWED_JWT_ALGORITHMS = [
   'EdDSA',
 ] as const
 
-export type JwtAuthAlgorithm = typeof ALLOWED_JWT_ALGORITHMS[number]
+export type JwtAuthAlgorithm = (typeof ALLOWED_JWT_ALGORITHMS)[number]
 export type JwtTokenSource = 'header' | 'cookie'
 
 export interface RawJwtAuthConfig {
@@ -46,27 +49,27 @@ export interface JwtAuthConfig {
   logoutUrl?: string
 }
 
-export type JwtIdentity
-  = | {
-    kind: 'user'
-    userID: string
-    userEmail: string
-  }
+export type JwtIdentity =
   | {
-    kind: 'service'
-  }
+      kind: 'user'
+      userID: string
+      userEmail: string
+    }
+  | {
+      kind: 'service'
+    }
 
-export type JwtAuthContext
-  = | {
-    authMethod: 'access-user'
-    userID: string
-    userEmail: string
-  }
+export type JwtAuthContext =
   | {
-    authMethod: 'access-service'
-    userID: 'root'
-    userEmail: string
-  }
+      authMethod: 'access-user'
+      userID: string
+      userEmail: string
+    }
+  | {
+      authMethod: 'access-service'
+      userID: 'root'
+      userEmail: string
+    }
 
 const HEADER_NAME_REGEX = /^[!#$%&'*+\-.^\w`|~]+$/
 const allowedAlgorithmsSet = new Set<string>(ALLOWED_JWT_ALGORITHMS)
@@ -74,8 +77,7 @@ const jwksByUrl = new Map<string, ReturnType<typeof createRemoteJWKSet>>()
 
 function parseLogoutUrl(raw: unknown): string | undefined {
   const value = String(raw ?? '').trim()
-  if (!value)
-    return undefined
+  if (!value) return undefined
 
   if (value.startsWith('/')) {
     if (value.startsWith('//'))
@@ -86,8 +88,7 @@ function parseLogoutUrl(raw: unknown): string | undefined {
   let parsed: URL
   try {
     parsed = new URL(value)
-  }
-  catch {
+  } catch {
     throw new Error('NUXT_AUTH_JWT_LOGOUT_URL must be an http(s) URL or a root-relative path')
   }
 
@@ -98,14 +99,12 @@ function parseLogoutUrl(raw: unknown): string | undefined {
 }
 
 function parseHttpUrl(value: string, envName: string): string {
-  if (!value)
-    throw new Error(`${envName} is required when NUXT_AUTH_MODE=jwt`)
+  if (!value) throw new Error(`${envName} is required when NUXT_AUTH_MODE=jwt`)
 
   let parsed: URL
   try {
     parsed = new URL(value)
-  }
-  catch {
+  } catch {
     throw new Error(`${envName} must be a valid http(s) URL`)
   }
 
@@ -116,26 +115,28 @@ function parseHttpUrl(value: string, envName: string): string {
 }
 
 export function resolveJwtAuthConfig(raw: RawJwtAuthConfig): JwtAuthConfig | null {
-  const mode = String(raw.authMode ?? '').trim().toLowerCase() || 'token'
-  if (mode === 'token')
-    return null
-  if (mode !== 'jwt')
-    throw new Error('NUXT_AUTH_MODE must be "token" or "jwt"')
+  const mode =
+    String(raw.authMode ?? '')
+      .trim()
+      .toLowerCase() || 'token'
+  if (mode === 'token') return null
+  if (mode !== 'jwt') throw new Error('NUXT_AUTH_MODE must be "token" or "jwt"')
 
   const header = String(raw.authJwtHeader ?? '').trim()
   const cookie = String(raw.authJwtCookie ?? '').trim()
   if (!header && !cookie)
-    throw new Error('NUXT_AUTH_JWT_HEADER or NUXT_AUTH_JWT_COOKIE is required when NUXT_AUTH_MODE=jwt')
+    throw new Error(
+      'NUXT_AUTH_JWT_HEADER or NUXT_AUTH_JWT_COOKIE is required when NUXT_AUTH_MODE=jwt',
+    )
   if (header && !HEADER_NAME_REGEX.test(header))
     throw new Error('NUXT_AUTH_JWT_HEADER is not a valid HTTP header name')
 
   const issuer = String(raw.authJwtIssuer ?? '').trim()
-  if (!issuer)
-    throw new Error('NUXT_AUTH_JWT_ISSUER is required when NUXT_AUTH_MODE=jwt')
+  if (!issuer) throw new Error('NUXT_AUTH_JWT_ISSUER is required when NUXT_AUTH_MODE=jwt')
 
   const audience = String(raw.authJwtAudience ?? '')
     .split(',')
-    .map(item => item.trim())
+    .map((item) => item.trim())
     .filter(Boolean)
   if (!audience.length)
     throw new Error('NUXT_AUTH_JWT_AUDIENCE is required when NUXT_AUTH_MODE=jwt')
@@ -144,23 +145,23 @@ export function resolveJwtAuthConfig(raw: RawJwtAuthConfig): JwtAuthConfig | nul
 
   const algorithms = String(raw.authJwtAlgorithms ?? '')
     .split(',')
-    .map(item => item.trim())
+    .map((item) => item.trim())
     .filter(Boolean)
   if (!algorithms.length)
     throw new Error('NUXT_AUTH_JWT_ALGORITHMS must list at least one asymmetric algorithm')
   for (const alg of algorithms) {
     if (!allowedAlgorithmsSet.has(alg)) {
-      throw new Error(`Unsupported NUXT_AUTH_JWT_ALGORITHMS value "${alg}". Allowed: ${ALLOWED_JWT_ALGORITHMS.join(', ')}`)
+      throw new Error(
+        `Unsupported NUXT_AUTH_JWT_ALGORITHMS value "${alg}". Allowed: ${ALLOWED_JWT_ALGORITHMS.join(', ')}`,
+      )
     }
   }
 
   const userClaim = String(raw.authJwtUserClaim ?? '').trim()
-  if (!userClaim)
-    throw new Error('NUXT_AUTH_JWT_USER_CLAIM must not be empty')
+  if (!userClaim) throw new Error('NUXT_AUTH_JWT_USER_CLAIM must not be empty')
 
   const emailClaim = String(raw.authJwtEmailClaim ?? '').trim()
-  if (!emailClaim)
-    throw new Error('NUXT_AUTH_JWT_EMAIL_CLAIM must not be empty')
+  if (!emailClaim) throw new Error('NUXT_AUTH_JWT_EMAIL_CLAIM must not be empty')
 
   const serviceClaim = String(raw.authJwtServiceClaim ?? '').trim()
   const logoutUrl = parseLogoutUrl(raw.authJwtLogoutUrl)
@@ -184,25 +185,27 @@ export function validateJwtAuthConfig(raw: RawJwtAuthConfig): void {
 }
 
 export function isJwtAuthEnabled(event: H3Event): boolean {
-  return resolveJwtAuthConfig(useRuntimeConfig(event)) !== null
+  return resolveJwtAuthConfig(getRuntimeConfig(event)) !== null
 }
 
 export function getJwtLogoutUrl(event: H3Event): string | undefined {
-  return resolveJwtAuthConfig(useRuntimeConfig(event))?.logoutUrl
+  return resolveJwtAuthConfig(getRuntimeConfig(event))?.logoutUrl
 }
 
 function getJwks(jwksUrl: string) {
   const cached = jwksByUrl.get(jwksUrl)
-  if (cached)
-    return cached
+  if (cached) return cached
 
   const jwks = createRemoteJWKSet(new URL(jwksUrl), { timeoutDuration: 5000 })
   jwksByUrl.set(jwksUrl, jwks)
   return jwks
 }
 
-function extractJwtCandidates(event: H3Event, config: JwtAuthConfig): { token: string, source: JwtTokenSource }[] {
-  const candidates: { token: string, source: JwtTokenSource }[] = []
+function extractJwtCandidates(
+  event: H3Event,
+  config: JwtAuthConfig,
+): { token: string; source: JwtTokenSource }[] {
+  const candidates: { token: string; source: JwtTokenSource }[] = []
   const seen = new Set<string>()
 
   if (config.header) {
@@ -248,8 +251,7 @@ export async function verifyJwtAuthToken(
       const userEmail = typeof rawEmail === 'string' ? rawEmail.trim() : ''
       const rawUser = payload[config.userClaim]
       const userID = typeof rawUser === 'string' ? rawUser.trim() : ''
-      if (!userID || !userEmail)
-        return null
+      if (!userID || !userEmail) return null
 
       return {
         kind: 'user',
@@ -261,13 +263,11 @@ export async function verifyJwtAuthToken(
     if (config.serviceClaim) {
       const rawService = payload[config.serviceClaim]
       const serviceID = typeof rawService === 'string' ? rawService.trim() : ''
-      if (serviceID)
-        return { kind: 'service' }
+      if (serviceID) return { kind: 'service' }
     }
 
     return null
-  }
-  catch {
+  } catch {
     return null
   }
 }
@@ -288,15 +288,15 @@ export function mapJwtIdentity(identity: JwtIdentity, hostname: string): JwtAuth
   }
 }
 
-export async function verifyJwtAuth(event: H3Event): Promise<{ identity: JwtIdentity, source: JwtTokenSource } | null> {
-  const config = resolveJwtAuthConfig(useRuntimeConfig(event))
-  if (!config)
-    return null
+export async function verifyJwtAuth(
+  event: H3Event,
+): Promise<{ identity: JwtIdentity; source: JwtTokenSource } | null> {
+  const config = resolveJwtAuthConfig(getRuntimeConfig(event))
+  if (!config) return null
 
   for (const candidate of extractJwtCandidates(event, config)) {
     const identity = await verifyJwtAuthToken(candidate.token, config)
-    if (identity)
-      return { identity, source: candidate.source }
+    if (identity) return { identity, source: candidate.source }
   }
 
   return null
@@ -311,21 +311,18 @@ export interface JwtRequestSafetyCheck {
 }
 
 export function isJwtRequestSafe(request: JwtRequestSafetyCheck): boolean {
-  if (request.secFetchSite === 'cross-site')
-    return false
+  if (request.secFetchSite === 'cross-site') return false
 
-  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method))
-    return true
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return true
 
-  if (request.origin)
-    return request.origin === request.requestOrigin
+  if (request.origin) return request.origin === request.requestOrigin
 
   return request.source !== 'cookie'
 }
 
 export function isJwtAuthRequestAllowed(event: H3Event, source: JwtTokenSource): boolean {
   return isJwtRequestSafe({
-    method: event.method,
+    method: event.req.method,
     source,
     origin: getHeader(event, 'Origin'),
     requestOrigin: requestOrigin(event),

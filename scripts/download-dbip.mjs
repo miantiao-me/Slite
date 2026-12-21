@@ -18,7 +18,8 @@ const requested = (process.env.DBIP_VERSION || '').trim()
 if (requested && !/^\d{4}-\d{2}$/.test(requested))
   throw new Error(`DBIP_VERSION must look like YYYY-MM, got: ${requested}`)
 
-const toMonth = date => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
+const toMonth = (date) =>
+  `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 const now = new Date()
 const candidates = requested
   ? [requested]
@@ -36,8 +37,7 @@ for (const version of candidates) {
   const url = `https://download.db-ip.com/free/dbip-city-lite-${version}.mmdb.gz`
   try {
     const response = await fetch(url, { headers: { 'user-agent': 'slite-image-build' } })
-    if (!response.ok)
-      throw new Error(`HTTP ${response.status}`)
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const database = gunzipSync(Buffer.from(await response.arrayBuffer()))
     if (database.length < 1024 * 1024)
       throw new Error(`unexpected database size ${database.length} bytes`)
@@ -48,12 +48,12 @@ for (const version of candidates) {
     await writeFile(`${outputDir}/ATTRIBUTION.txt`, attribution)
     console.log(`Bundled DB-IP City Lite ${version} (${database.length} bytes).`)
     process.exit(0)
-  }
-  catch (error) {
+  } catch (error) {
     lastError = error
     console.warn(`DB-IP City Lite ${version} unavailable: ${error.message}`)
-    if (requested)
-      throw error
+    if (requested) throw error
   }
 }
-throw new Error(`No DB-IP City Lite download available for: ${candidates.join(', ')} (${lastError?.message})`)
+throw new Error(
+  `No DB-IP City Lite download available for: ${candidates.join(', ')} (${lastError?.message})`,
+)

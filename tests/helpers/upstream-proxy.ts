@@ -1,8 +1,8 @@
-import type { AddressInfo } from 'node:net'
-import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
+import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
 
 export type UpstreamHandler = (request: Request) => Response | Promise<Response>
 
@@ -38,17 +38,19 @@ export class UpstreamProxy {
   }
 
   callsFor(host: string): UpstreamCall[] {
-    return this.calls.filter(call => call.host === host)
+    return this.calls.filter((call) => call.host === host)
   }
 
-  private async serve(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse): Promise<void> {
+  private async serve(
+    req: import('node:http').IncomingMessage,
+    res: import('node:http').ServerResponse,
+  ): Promise<void> {
     const host = (req.headers.host ?? '').toLowerCase()
     const handler = this.handlers.get(host)
     const method = req.method ?? 'GET'
     const headers = new Headers()
     for (const [name, value] of Object.entries(req.headers)) {
-      if (value !== undefined)
-        headers.set(name, Array.isArray(value) ? value.join(', ') : value)
+      if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value)
     }
     const hasBody = method !== 'GET' && method !== 'HEAD'
     const init: RequestInit & { duplex?: 'half' } = { method, headers }
@@ -67,12 +69,9 @@ export class UpstreamProxy {
     try {
       const response = await handler(request)
       res.writeHead(response.status, Object.fromEntries(response.headers.entries()))
-      if (response.body)
-        Readable.fromWeb(response.body as unknown as NodeReadableStream).pipe(res)
-      else
-        res.end()
-    }
-    catch (error) {
+      if (response.body) Readable.fromWeb(response.body as unknown as NodeReadableStream).pipe(res)
+      else res.end()
+    } catch (error) {
       res.writeHead(500).end(String(error))
     }
   }

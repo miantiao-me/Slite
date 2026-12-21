@@ -1,0 +1,54 @@
+---
+title: REST API
+description: Interactive OpenAPI specifications, Bearer authentication, CORS, and endpoint reference for Slite.
+---
+
+Slite exposes an authenticated REST API for all dashboard management tasks, link operations, analytics queries, and data exports.
+
+## Interactive documentation
+
+Every running Slite instance serves its own interactive API reference:
+
+- `https://your-domain/_docs/scalar` — interactive Scalar API explorer
+- `https://your-domain/_docs/swagger` — classic Swagger UI interface
+- `https://your-domain/_docs/openapi.json` — OpenAPI JSON specification
+
+Public demo reference: [https://slite.cool/_docs/scalar](https://slite.cool/_docs/scalar).
+
+## Authentication
+
+Authenticate requests by passing your site token in the `Authorization` header:
+
+```http
+Authorization: Bearer YOUR_SITE_TOKEN
+```
+
+The token must match `SLITE_SITE_TOKEN` (or legacy `NUXT_SITE_TOKEN`) exactly and contain at least 8 characters. All `/api/**` routes except the public `GET /api/config` and `GET /api/location` endpoints reject unauthenticated requests with HTTP `401`. When `SLITE_AUTH_MODE=jwt` is enabled, requests can also authenticate via a verified [JWT gateway session](/configuration/jwt-auth). The built-in [MCP server](/integrations#mcp-server) at `/api/mcp` uses the same token.
+
+## CORS configuration
+
+By default, cross-origin browser requests to `/api/**` are forbidden. For source builds and `pnpm dev`, you can set `SLITE_API_CORS=true` at build time to enable CORS. This setting is baked into the Nitro server build; the official GHCR Docker image does not enable CORS by default.
+
+## Endpoint behavior notes
+
+- **`upsert`:** Creates a new link if the short code is available. If the code already exists, returns the existing record with `status: "existing"` without overwriting it.
+- **`delete`:** Permanently deletes the link; pass `deleteAssets: true` to also remove uploaded images and favicons stored under that slug.
+- **`search`:** Performs case-insensitive matching across short codes, target URLs, comments, and tags (and also supports exact `slug` or destination `url` lookup).
+- **`check`:** Probes target URLs from the server. Automatically blocks loopback and private subnets to prevent SSRF attacks.
+- **`config`:** Returns non-sensitive public runtime configuration used by the dashboard UI (`GET /api/config`, unauthenticated).
+- **`verify`:** Validates your credentials and returns the current authenticated identity.
+- **`location`:** Returns geographic coordinates and metadata resolved from the local GeoIP database (`GET /api/location`, public for Sink compatibility).
+- **Image upload:** Multipart upload (`multipart/form-data`) requiring `file` and the target link `slug`, plus optional `kind` (`image` default, or `favicon`). Preview images accept JPEG, PNG, WebP, and GIF files up to 5 MB; favicons accept PNG, JPEG, WebP, and ICO files up to 1 MB, persisting them locally to `/data/files/images`.
+
+## Endpoint groups
+
+For complete request and response schemas, inspect your instance's live `/_docs/scalar` interface.
+
+| Group         | Routes                                                                                                                | Description                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Links         | `/api/link/create`, `edit`, `upsert`, `delete`, `query`, `search`, `list`, `count`, `check`, `tags`, `owner`, `owners`| Core link creation, management, health checks, tags, and ownership                   |
+| Import/Export | `/api/link/import`, `/api/link/export`                                                                                | Paginated link export and batch ingestion ([Import/Export](/features/import-export)) |
+| Optional AI   | `/api/link/ai`, `/api/link/og-ai`                                                                                     | AI-suggested short codes and OpenGraph text ([Optional AI](/features/ai))            |
+| Analytics     | `/api/stats/**`, `/api/logs/**`                                                                                       | Metrics, dimension summaries, heatmaps, and event logs ([Analytics](/features/analytics)) |
+| Utilities     | `/api/config`, `/api/verify`, `/api/location`, `/api/upload/image`, `/api/backup`                                     | Public config, session check, GeoIP lookups, file uploads, and link backups          |
+| MCP           | `/api/mcp`                                                                                                            | MCP Server — [Integrations](/integrations#mcp-server)                                |

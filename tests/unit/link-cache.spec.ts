@@ -1,19 +1,40 @@
-import type { H3Event } from 'h3'
-import type { CachedLink } from '../../server/services/link-store/cache'
-import type { Link } from '../../shared/schemas/link'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { H3Event } from 'nitro/h3'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+
 import { closeDatabase, initializeDatabase } from '../../server/database/sqlite'
-import { closeLinkCache, getCachedLink, initializeLinkCache, putCachedLink } from '../../server/services/link-store/cache'
+import {
+  type CachedLink,
+  closeLinkCache,
+  getCachedLink,
+  initializeLinkCache,
+  putCachedLink,
+} from '../../server/services/link-store/cache'
 import * as sqlite from '../../server/services/link-store/sqlite'
-import { createLink, deleteLink, getLink, listTags, updateLink } from '../../server/utils/link-store'
+import {
+  createLink,
+  deleteLink,
+  getLink,
+  listTags,
+  updateLink,
+} from '../../server/utils/link-store'
+import { APP_CONFIG } from '../../shared/config/app'
+import type { Link } from '../../shared/schemas/link'
 
 let directory = ''
 const event = { context: { authMethod: 'site-token', userID: 'root' } } as unknown as H3Event
 function fixture(): Link {
-  return { id: crypto.randomUUID(), slug: crypto.randomUUID(), url: 'https://example.com/old', createdAt: 100, updatedAt: 100, tags: ['old'] }
+  return {
+    id: crypto.randomUUID(),
+    slug: crypto.randomUUID(),
+    url: 'https://example.com/old',
+    createdAt: 100,
+    updatedAt: 100,
+    tags: ['old'],
+  }
 }
 
 function cachedFixture(slug: string): CachedLink {
@@ -22,14 +43,14 @@ function cachedFixture(slug: string): CachedLink {
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'slite-cache-test-'))
-  vi.stubGlobal('useRuntimeConfig', () => ({ public: { previewMode: false } }))
+  vi.stubEnv('SLITE_PREVIEW_MODE', 'false')
   initializeDatabase(directory)
   initializeLinkCache()
 })
 
 afterEach(async () => {
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   await closeLinkCache()
   closeDatabase()
   await rm(directory, { recursive: true, force: true })
@@ -51,21 +72,24 @@ describe('in-memory link cache with authoritative SQLite', () => {
     expect(getCachedLink('missing')).toBeUndefined()
   })
 
-  it.each([false, true])('expires at the effective boundary with preview mode %s', async (previewMode) => {
-    vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
-    vi.stubGlobal('useRuntimeConfig', () => ({ public: { previewMode } }))
-    vi.stubGlobal('useAppConfig', () => ({ previewTTL: 10 }))
-    const link = { ...fixture(), expiration: 1020 }
-    const effectiveExpiresAt = previewMode ? 1010 : 1020
-    await createLink(event, link)
-    expect(await getLink(event, link.slug)).toEqual(link)
-    expect(getCachedLink(link.slug)?.effectiveExpiresAt).toBe(effectiveExpiresAt)
-    vi.spyOn(Date, 'now').mockReturnValue((effectiveExpiresAt - 1) * 1000)
-    expect(await getLink(event, link.slug)).toEqual(link)
-    vi.spyOn(Date, 'now').mockReturnValue(effectiveExpiresAt * 1000)
-    expect(getCachedLink(link.slug)).toBeUndefined()
-    expect(await getLink(event, link.slug)).toBeNull()
-  })
+  it.each([false, true])(
+    'expires at the effective boundary with preview mode %s',
+    async (previewMode) => {
+      vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+      vi.stubEnv('SLITE_PREVIEW_MODE', String(previewMode))
+      const previewTTL = APP_CONFIG.previewTTL
+      const link = { ...fixture(), expiration: 1000 + previewTTL + 20 }
+      const effectiveExpiresAt = previewMode ? 1000 + previewTTL : 1000 + previewTTL + 20
+      await createLink(event, link)
+      expect(await getLink(event, link.slug)).toEqual(link)
+      expect(getCachedLink(link.slug)?.effectiveExpiresAt).toBe(effectiveExpiresAt)
+      vi.spyOn(Date, 'now').mockReturnValue((effectiveExpiresAt - 1) * 1000)
+      expect(await getLink(event, link.slug)).toEqual(link)
+      vi.spyOn(Date, 'now').mockReturnValue(effectiveExpiresAt * 1000)
+      expect(getCachedLink(link.slug)).toBeUndefined()
+      expect(await getLink(event, link.slug)).toBeNull()
+    },
+  )
 
   it('applies per-entry TTL from effectiveExpiresAt and never stores an already-expired link', () => {
     vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
@@ -94,22 +118,28 @@ describe('in-memory link cache with authoritative SQLite', () => {
     ['update', true],
     ['delete', false],
     ['delete', true],
-  ] as const)('cannot refill an old value after concurrent GET and %s (warm cache: %s)', async (operation, warm) => {
-    const link = fixture()
-    const winner = { ...link, url: 'https://example.com/new', updatedAt: 101, tags: ['new'] }
-    await createLink(event, link)
-    if (warm)
-      await getLink(event, link.slug)
-    const [read] = await Promise.all([
-      getLink(event, link.slug),
-      operation === 'update' ? updateLink(event, winner, link) : deleteLink(event, link.slug),
-    ])
-    expect(read).toEqual(link)
-    expect(getCachedLink(link.slug)).toBeUndefined()
-    expect(await getLink(event, link.slug)).toEqual(operation === 'update' ? winner : null)
-    expect(await sqlite.sqliteGetAnyLink(event, link.slug)).toEqual(operation === 'update' ? winner : null)
-    expect(await listTags(event)).toEqual(operation === 'update' ? [{ name: 'new', count: 1 }] : [])
-  })
+  ] as const)(
+    'cannot refill an old value after concurrent GET and %s (warm cache: %s)',
+    async (operation, warm) => {
+      const link = fixture()
+      const winner = { ...link, url: 'https://example.com/new', updatedAt: 101, tags: ['new'] }
+      await createLink(event, link)
+      if (warm) await getLink(event, link.slug)
+      const [read] = await Promise.all([
+        getLink(event, link.slug),
+        operation === 'update' ? updateLink(event, winner, link) : deleteLink(event, link.slug),
+      ])
+      expect(read).toEqual(link)
+      expect(getCachedLink(link.slug)).toBeUndefined()
+      expect(await getLink(event, link.slug)).toEqual(operation === 'update' ? winner : null)
+      expect(await sqlite.sqliteGetAnyLink(event, link.slug)).toEqual(
+        operation === 'update' ? winner : null,
+      )
+      expect(await listTags(event)).toEqual(
+        operation === 'update' ? [{ name: 'new', count: 1 }] : [],
+      )
+    },
+  )
 
   it('invalidates successful creates and updates but preserves cache and data on CAS failure', async () => {
     const link = fixture()

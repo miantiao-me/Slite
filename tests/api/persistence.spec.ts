@@ -1,7 +1,18 @@
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { deleteStoredLinks, expireStoredLink, fetch, fetchWithAuth, postJson, server, TEST_PNG_BYTES, useTestServer } from '../utils'
+
+import { describe, expect, it } from 'vite-plus/test'
+
+import {
+  deleteStoredLinks,
+  expireStoredLink,
+  fetch,
+  fetchWithAuth,
+  postJson,
+  server,
+  TEST_PNG_BYTES,
+  useTestServer,
+} from '../utils'
 
 useTestServer()
 
@@ -16,13 +27,15 @@ describe('local persistent storage', () => {
       form.append('file', new File([TEST_PNG_BYTES], 'fixture.png', { type: 'image/png' }))
       const uploaded = await fetchWithAuth('/api/upload/image', { method: 'POST', body: form })
       expect(uploaded.status).toBe(200)
-      const image = await uploaded.json() as { url: string }
+      const image = (await uploaded.json()) as { url: string }
       expect((await fetch(`/${slug}`)).status).toBe(301)
-      await expect.poll(async () => {
-        const response = await fetchWithAuth(`/api/logs/events?slug=${slug}`)
-        expect(response.status).toBe(200)
-        return (await response.json() as unknown[]).length
-      }).toBe(1)
+      await expect
+        .poll(async () => {
+          const response = await fetchWithAuth(`/api/logs/events?slug=${slug}`)
+          expect(response.status).toBe(200)
+          return ((await response.json()) as unknown[]).length
+        })
+        .toBe(1)
       await server.restart()
       expect(await (await fetchWithAuth(`/api/link/query?slug=${slug}`)).json()).toMatchObject(link)
       const restored = await fetch(image.url)
@@ -31,8 +44,7 @@ describe('local persistent storage', () => {
       expect(await (await fetchWithAuth(`/api/logs/events?slug=${slug}`)).json()).toHaveLength(1)
       for (const file of ['slite.sqlite', 'analytics.duckdb'])
         expect((await stat(join(server.dataDir, file))).size).toBeGreaterThan(0)
-    }
-    finally {
+    } finally {
       await deleteStoredLinks([slug])
     }
   })
@@ -40,14 +52,15 @@ describe('local persistent storage', () => {
   it('does not resolve expired links and allows replacing their slug', async () => {
     const slug = `expired-${crypto.randomUUID()}`
     try {
-      expect((await postJson('/api/link/create', { slug, url: 'https://example.com/old' })).status).toBe(201)
+      expect(
+        (await postJson('/api/link/create', { slug, url: 'https://example.com/old' })).status,
+      ).toBe(201)
       await expireStoredLink(slug)
       expect((await fetch(`/${slug}`)).status).toBe(404)
       const replacement = { slug, url: 'https://example.com/new' }
       expect((await postJson('/api/link/create', replacement)).status).toBe(201)
       expect((await fetch(`/${slug}`)).headers.get('location')).toBe(replacement.url)
-    }
-    finally {
+    } finally {
       await deleteStoredLinks([slug])
     }
   })

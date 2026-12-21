@@ -16,8 +16,7 @@ export class TestServer {
   private child?: ChildProcess
 
   async start(overrides: Record<string, string> = {}, expectedStatus = 200) {
-    if (this.child)
-      return
+    if (this.child) return
     this.assertNodeVersion()
     const entry = resolve(process.env.SLITE_TEST_ENTRY || '.output/server/index.mjs')
     await access(entry)
@@ -49,15 +48,12 @@ export class TestServer {
             headers: { Authorization: `Bearer ${this.token}` },
             signal: AbortSignal.timeout(1000),
           })
-          if (response.status === expectedStatus)
-            return
-        }
-        catch {}
-        await new Promise(resolve => setTimeout(resolve, 100))
+          if (response.status === expectedStatus) return
+        } catch {}
+        await new Promise((resolve) => setTimeout(resolve, 100))
       }
       throw new Error('Server readiness timed out')
-    }
-    catch (error) {
+    } catch (error) {
       await this.stop()
       throw new Error(`${error}\n${this.logs}`)
     }
@@ -80,7 +76,10 @@ export class TestServer {
       })
     }
     const exited = await Promise.race([
-      once(child, 'exit').then(([code, signal]) => ({ code: code as number | null, signal: signal as NodeJS.Signals | null })),
+      once(child, 'exit').then(([code, signal]) => ({
+        code: code as number | null,
+        signal: signal as NodeJS.Signals | null,
+      })),
       new Promise<null>((resolve) => {
         setTimeout(resolve, timeout, null).unref()
       }),
@@ -94,18 +93,15 @@ export class TestServer {
 
   async stop() {
     const child = this.child
-    if (!child)
-      return
+    if (!child) return
     this.child = undefined
-    if (child.exitCode !== null || child.signalCode !== null)
-      return
+    if (child.exitCode !== null || child.signalCode !== null) return
     const exited = once(child, 'exit')
     child.kill('SIGTERM')
     const timer = setTimeout(() => child.kill('SIGKILL'), 5000)
     try {
       await exited
-    }
-    finally {
+    } finally {
       clearTimeout(timer)
     }
   }
@@ -117,19 +113,26 @@ export class TestServer {
 
   async dispose() {
     await this.stop()
-    if (this.dataDir)
-      await rm(this.dataDir, { recursive: true, force: true })
+    if (this.dataDir) await rm(this.dataDir, { recursive: true, force: true })
     this.dataDir = ''
   }
 
   private assertNodeVersion() {
     if (Number(process.versions.node.split('.')[0]) < 24)
-      throw new Error('Integration tests require Node.js 24+. Run Vitest with the same Node version as the production server.')
+      throw new Error(
+        'Integration tests require Node.js 24+. Run Vitest with the same Node version as the production server.',
+      )
   }
 
   private childEnv(overrides: Record<string, string>) {
+    const cleanBase = Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([key]) =>
+          !key.startsWith('SLITE_') && !key.startsWith('NUXT_') && !key.startsWith('NITRO_'),
+      ),
+    )
     return {
-      ...process.env,
+      ...cleanBase,
       NODE_ENV: 'production',
       HOST: '127.0.0.1',
       NITRO_HOST: '127.0.0.1',
@@ -179,10 +182,11 @@ export class TestServer {
     listener.listen(0, '127.0.0.1')
     await once(listener, 'listening')
     const address = listener.address()
-    if (!address || typeof address === 'string')
-      throw new Error('Could not allocate test port')
+    if (!address || typeof address === 'string') throw new Error('Could not allocate test port')
     const port = address.port
-    await new Promise<void>((resolve, reject) => listener.close(error => error ? reject(error) : resolve()))
+    await new Promise<void>((resolve, reject) =>
+      listener.close((error) => (error ? reject(error) : resolve())),
+    )
     return port
   }
 }

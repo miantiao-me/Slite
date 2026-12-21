@@ -1,7 +1,9 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+
+import { afterAll, describe, expect, it, vi } from 'vite-plus/test'
+
 import { deleteStoredLinks, fetch, fetchWithAuth, postJson, server, useTestServer } from '../utils'
 
 const createdSlugs: string[] = []
@@ -59,7 +61,7 @@ describe('geo routing with a corrupt database', () => {
 
       const eventsResponse = await fetchWithAuth(`/api/logs/events?slug=${slug}`)
       expect(eventsResponse.status).toBe(200)
-      const events = await eventsResponse.json() as Array<Record<string, unknown>>
+      const events = (await eventsResponse.json()) as Array<Record<string, unknown>>
       expect(events).toHaveLength(1)
       expect(events[0]).toMatchObject({
         slug,
@@ -74,8 +76,7 @@ describe('geo routing with a corrupt database', () => {
 
       const location = await fetchWithAuth('/api/location')
       expect(await location.json()).toEqual({})
-    }
-    finally {
+    } finally {
       await server.restart()
       await rm(dir, { recursive: true, force: true })
     }

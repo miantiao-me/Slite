@@ -1,0 +1,66 @@
+---
+title: Upgrading Slite
+description: Upgrade Slite using Docker Compose, handle legacy NUXT_* variables, back up local data, and verify services after deployment.
+---
+
+Upgrading Slite is straightforward when using Docker Compose. Because SQLite and DuckDB are local single-process databases, taking a stopped-instance backup before upgrading is essential.
+
+## 1. Before you upgrade
+
+1. **Take a full stopped-instance backup:** Always stop the container before copying the data directory:
+   ```sh
+   docker compose stop
+   ```
+   Copy or archive the entire `/data` directory (including `slite.sqlite`, `analytics.duckdb`, `files/images`, and `backups`). Live filesystem copies while the database is active can produce corrupted snapshots.
+2. Save your `.env` configuration and record the current image tag or Git commit hash.
+3. Review upstream release notes for any breaking changes or configuration adjustments.
+
+## 2. Standard upgrade
+
+Pull the latest official image or update your local repository checkout:
+
+```sh
+# If using the official image:
+docker compose pull
+docker compose up -d
+
+# If building from source:
+git pull origin master
+docker compose up -d --build
+```
+
+<Callout type="error" title="Never delete volumes">
+  Never run `docker compose down -v` during an upgrade. The `-v` flag deletes named Docker volumes, including your authoritative SQLite database and DuckDB analytics history.
+</Callout>
+
+Only one process may open the data directory at any time. Do not run old and new containers against the same directory simultaneously.
+
+## 3. Upgrading from v0.3 (`NUXT_*` variables)
+
+- **Environment variables stay compatible:** v0.4.0 standardizes runtime configuration on the `SLITE_*` prefix (including public overrides served to the dashboard via `GET /api/config`), while continuing to fall back automatically to legacy `NITRO_*`, `NUXT_PUBLIC_*`, and `NUXT_*` names. Existing `.env` files keep working without immediate renames; rename to `SLITE_*` when convenient.
+- **Same `/data` layout:** SQLite schema migrations run automatically on startup, and DuckDB analytics, uploaded images, and backups stay compatible in place.
+- **Source builds:** Source builds now require **Node.js 24+** and **pnpm 12** (powered by Vite+).
+
+## 4. Moving an existing instance
+
+If you are migrating from another shortener or moving Slite across servers:
+
+1. Use the [Import and Export](/features/import-export) API or dashboard to export your links as JSON.
+2. Import the JSON file into the new Slite instance.
+3. Copy uploaded preview images and favicons from `files/images` to the new host.
+4. Keep the old instance online until you have verified routing and redirects on the new deployment.
+
+Note: Link exports do not include DuckDB visit analytics. To retain historical analytics when moving servers, copy the entire `/data` directory in a stopped state.
+
+## 5. After upgrade — quick check
+
+After restarting the container, complete this checklist:
+
+1. Check application logs:
+   ```sh
+   docker compose logs -f
+   ```
+2. Sign in to `/dashboard` with your `SLITE_SITE_TOKEN` (or your JWT gateway).
+3. Create, resolve, edit, and delete a test link.
+4. Verify that existing short links redirect as expected.
+5. Check that visit analytics charts and the realtime globe display correctly.

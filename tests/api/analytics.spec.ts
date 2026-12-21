@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vite-plus/test'
+
 import { deleteStoredLinks, fetch, fetchWithAuth, postJson, useTestServer } from '../utils'
 
 useTestServer()
@@ -18,9 +19,17 @@ describe('redirect analytics in DuckDB', () => {
     const second = `analytics-b-${crypto.randomUUID()}`
     slugs.push(first, second)
     for (const slug of slugs)
-      expect((await postJson('/api/link/create', { slug, url: `https://example.com/${slug}` })).status).toBe(201)
+      expect(
+        (await postJson('/api/link/create', { slug, url: `https://example.com/${slug}` })).status,
+      ).toBe(201)
     for (const slug of [first, first, second]) {
-      const response = await fetch(`/${slug}`, { headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://referrer.example/test', 'CF-IPCountry': 'CN' } })
+      const response = await fetch(`/${slug}`, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0',
+          Referer: 'https://referrer.example/test',
+          'CF-IPCountry': 'CN',
+        },
+      })
       expect(response.status).toBe(301)
     }
     await expect.poll(async () => (await json(`/api/logs/events?slug=${first}`)).length).toBe(2)
@@ -37,12 +46,18 @@ describe('redirect analytics in DuckDB', () => {
     }
     expect(await json(`/api/logs/events?slug=${first}&limit=1`)).toHaveLength(1)
     expect(await json(`/api/logs/events?slug=${first}&country=CN`)).toEqual([])
-    expect(await json(`/api/logs/events?slug=${first}&startAt=${end + 10}&endAt=${end + 20}`)).toEqual([])
+    expect(
+      await json(`/api/logs/events?slug=${first}&startAt=${end + 10}&endAt=${end + 20}`),
+    ).toEqual([])
     const counters = await json(`/api/stats/counters?slug=${first}&startAt=${start}&endAt=${end}`)
-    expect(counters.data).toEqual([expect.objectContaining({ visits: 2, visitors: 1, referers: 1 })])
+    expect(counters.data).toEqual([
+      expect.objectContaining({ visits: 2, visitors: 1, referers: 1 }),
+    ])
     const other = await json(`/api/stats/counters?slug=${second}`)
     expect(other.data).toEqual([expect.objectContaining({ visits: 1 })])
-    const views = await json(`/api/stats/views?slug=${first}&unit=hour&startAt=${start}&endAt=${end}`)
+    const views = await json(
+      `/api/stats/views?slug=${first}&unit=hour&startAt=${start}&endAt=${end}`,
+    )
     expect(views.data.reduce((sum: number, row: { visits: number }) => sum + row.visits, 0)).toBe(2)
     const metrics = await json(`/api/stats/metrics?slug=${first}&type=referer`)
     expect(metrics.data).toContainEqual(expect.objectContaining({ count: 2 }))

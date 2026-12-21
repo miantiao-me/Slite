@@ -1,0 +1,25 @@
+{
+  "title": "Slite",
+  "pages": [
+    "index",
+    "---Get Started---",
+    "guide/getting-started",
+    "guide/architecture",
+    "deployment/docker",
+    "deployment/upgrading",
+    "---Features---",
+    "features/links",
+    "features/analytics",
+    "features/backups",
+    "features/import-export",
+    "features/ai",
+    "---Configuration & Integrations---",
+    "configuration/index",
+    "configuration/jwt-auth",
+    "configuration/webhooks",
+    "integrations/index",
+    "api/index",
+    "---Support---",
+    "faqs"
+  ]
+}

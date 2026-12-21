@@ -1,0 +1,25 @@
+{
+  "title": "Slite",
+  "pages": [
+    "index",
+    "---开始使用---",
+    "guide/getting-started",
+    "guide/architecture",
+    "deployment/docker",
+    "deployment/upgrading",
+    "---核心功能---",
+    "features/links",
+    "features/analytics",
+    "features/backups",
+    "features/import-export",
+    "features/ai",
+    "---配置与集成---",
+    "configuration/index",
+    "configuration/jwt-auth",
+    "configuration/webhooks",
+    "integrations/index",
+    "api/index",
+    "---支持---",
+    "faqs"
+  ]
+}

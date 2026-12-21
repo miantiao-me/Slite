@@ -1,3 +1,9 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { getValidatedQuery } from 'nitro/h3'
+
+import { buildViewsQuery, ViewsQuerySchema } from '../../utils/analytics-queries'
+import { useAnalytics } from '../../utils/analytics-sql'
+
 defineRouteMeta({
   openAPI: {
     description: 'Get access visits over time',
@@ -5,7 +11,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, ViewsQuerySchema.parse)
   return useAnalytics(event, buildViewsQuery(query, event))
 })

@@ -1,12 +1,8 @@
-import type { H3Event } from 'h3'
 import type { Compilable } from 'kysely'
-import {
-  DummyDriver,
-  Kysely,
-  MysqlAdapter,
-  MysqlIntrospector,
-  MysqlQueryCompiler,
-} from 'kysely'
+import { DummyDriver, Kysely, MysqlAdapter, MysqlIntrospector, MysqlQueryCompiler } from 'kysely'
+import type { H3Event } from 'nitro/h3'
+import { createError } from 'nitro/h3'
+
 import { AnalyticsUnavailableError, queryAnalytics } from '../database/analytics'
 
 export interface AnalyticsRow {
@@ -18,7 +14,6 @@ export interface AnalyticsRow {
 type AnalyticsDatabase = Record<string, AnalyticsRow>
 
 // Identifiers are application-owned; user values must use bound parameters.
-// eslint-disable-next-line regexp/prefer-w, regexp/use-ignore-case
 const identifierPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 class AnalyticsQueryCompiler extends MysqlQueryCompiler {
@@ -42,7 +37,7 @@ const coldDb = new Kysely<AnalyticsDatabase>({
   dialect: {
     createAdapter: () => new MysqlAdapter(),
     createDriver: () => new DummyDriver(),
-    createIntrospector: db => new MysqlIntrospector(db),
+    createIntrospector: (db) => new MysqlIntrospector(db),
     createQueryCompiler: () => new AnalyticsQueryCompiler(),
   },
 })
@@ -58,14 +53,19 @@ export function compileAnalyticsQuery(query: Compilable) {
 export async function useAnalytics(_event: H3Event, query: Compilable) {
   const compiled = compileAnalyticsQuery(query)
   const parameters = compiled.parameters.map((value) => {
-    if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint')
+    if (
+      value === null ||
+      typeof value === 'string' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean' ||
+      typeof value === 'bigint'
+    )
       return value
     throw new TypeError('Unsupported analytics parameter')
   })
   try {
     return { data: await queryAnalytics(compiled.sql, parameters) }
-  }
-  catch (error) {
+  } catch (error) {
     if (error instanceof AnalyticsUnavailableError) {
       throw createError({
         status: 503,

@@ -1,4 +1,5 @@
 import { Agent } from 'undici'
+
 import { fetchRedirects } from './fetch-redirects'
 import { createPinnedLookup, raceWithAbort, resolvePublicAddresses } from './outbound-url'
 
@@ -9,8 +10,7 @@ export function fetchProxyTarget(url: string, init: RequestInit): Promise<Respon
     try {
       const pinned = { ...options, dispatcher }
       return await fetch(target, pinned)
-    }
-    finally {
+    } finally {
       // Graceful close waits for the streaming response to finish.
       void dispatcher.close().catch(() => dispatcher.destroy())
     }

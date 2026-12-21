@@ -1,8 +1,13 @@
+import { defineHandler } from 'nitro'
+import { createError, getRouterParam, setHeader } from 'nitro/h3'
+
 import { SlugSchema } from '#shared/schemas/link'
+
+import { readStoredImage } from '../../utils/files'
 
 const slugValidator = SlugSchema
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const key = getRouterParam(event, 'key')
 
   if (!key) {

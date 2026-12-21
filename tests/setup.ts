@@ -1,9 +1,9 @@
-import { afterAll, beforeAll } from 'vitest'
+import { afterAll, beforeAll } from 'vite-plus/test'
+
 import { server } from './utils'
 
 beforeAll(async () => {
-  if (server.requested)
-    await server.start()
+  if (server.requested) await server.start()
 })
 
 afterAll(async () => {

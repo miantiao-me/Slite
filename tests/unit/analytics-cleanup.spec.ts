@@ -2,8 +2,15 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeAnalytics, initializeAnalytics, queryAnalytics, runAnalytics } from '../../server/database/analytics'
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+
+import {
+  closeAnalytics,
+  initializeAnalytics,
+  queryAnalytics,
+  runAnalytics,
+} from '../../server/database/analytics'
 import {
   cleanupAnalyticsEvents,
   parseAnalyticsRetention,
@@ -39,24 +46,27 @@ async function seedEvent(timestampSeconds: number, slug = 'example'): Promise<st
 
 async function remainingIds(): Promise<string[]> {
   const rows = await queryAnalytics('SELECT CAST(event_id AS VARCHAR) AS id FROM access_events')
-  return rows.map(row => String(row.id)).sort()
+  return rows.map((row) => String(row.id)).sort()
 }
 
 describe('analytics retention parsing and cleanup', () => {
-  it.each([undefined, null, '', '   '])('silently skips empty retention %j without warnings', async (value) => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    vi.useFakeTimers()
-    vi.setSystemTime(1_800_000_000 * 1000)
+  it.each([undefined, null, '', '   '])(
+    'silently skips empty retention %j without warnings',
+    async (value) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      vi.useFakeTimers()
+      vi.setSystemTime(1_800_000_000 * 1000)
 
-    await seedEvent(1_000)
-    expect(parseAnalyticsRetention(value)).toBeUndefined()
-    expect(await cleanupAnalyticsEvents(value)).toBe(0)
-    expect(await remainingIds()).toHaveLength(1)
+      await seedEvent(1_000)
+      expect(parseAnalyticsRetention(value)).toBeUndefined()
+      expect(await cleanupAnalyticsEvents(value)).toBe(0)
+      expect(await remainingIds()).toHaveLength(1)
 
-    startAutomaticAnalyticsCleanup(value)
-    expect(vi.getTimerCount()).toBe(0)
-    expect(warn).not.toHaveBeenCalled()
-  })
+      startAutomaticAnalyticsCleanup(value)
+      expect(vi.getTimerCount()).toBe(0)
+      expect(warn).not.toHaveBeenCalled()
+    },
+  )
 
   it.each([
     '0d',

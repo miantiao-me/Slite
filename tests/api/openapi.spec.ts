@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
+
 import { fetch, useTestServer } from '../utils'
 
 useTestServer()
@@ -12,7 +13,7 @@ interface SecurityRequirement {
 async function getOpenApiSpec(): Promise<JsonObject> {
   const response = await fetch('/_docs/openapi.json')
   expect(response.status).toBe(200)
-  const spec = await response.json() as JsonObject
+  const spec = (await response.json()) as JsonObject
   expect(spec.openapi).toBe('3.1.0')
   return spec
 }
@@ -43,19 +44,21 @@ describe('openapi document', () => {
       scheme: 'bearer',
     })
 
-    const apiPaths = Object.entries(spec.paths as Record<string, Record<string, { security?: SecurityRequirement[] }>>)
-      .filter(([path]) => path.startsWith('/api/'))
+    const apiPaths = Object.entries(
+      spec.paths as Record<string, Record<string, { security?: SecurityRequirement[] }>>,
+    ).filter(([path]) => path.startsWith('/api/'))
     expect(apiPaths.length).toBeGreaterThan(0)
 
     for (const [path, methods] of apiPaths) {
       for (const [method, operation] of Object.entries(methods)) {
-        if (!['get', 'post', 'put', 'delete', 'patch'].includes(method))
-          continue
-        if (path === '/api/location') {
-          expect(operation.security, 'GET /api/location must stay public').toBeUndefined()
-          continue
-        }
-        expect(operation.security, `${method.toUpperCase()} ${path} must require bearer auth`).toEqual([{ bearerAuth: [] }])
+        if (!['get', 'post', 'put', 'delete', 'patch'].includes(method)) continue
+        const isPublic = path === '/api/location' || path === '/api/config'
+        expect(
+          operation.security,
+          isPublic
+            ? `GET ${path} must stay public`
+            : `${method.toUpperCase()} ${path} must require bearer auth`,
+        ).toEqual(isPublic ? undefined : [{ bearerAuth: [] }])
       }
     }
   })
@@ -67,10 +70,18 @@ describe('openapi document', () => {
     expect(spec.components?.schemas?.EditLink).toBeTruthy()
     expect(spec.components?.schemas?.ImportData).toBeTruthy()
 
-    expect(jsonBodySchema(spec, '/api/link/create', 'post')).toEqual({ $ref: '#/components/schemas/CreateLink' })
-    expect(jsonBodySchema(spec, '/api/link/upsert', 'post')).toEqual({ $ref: '#/components/schemas/CreateLink' })
-    expect(jsonBodySchema(spec, '/api/link/edit', 'put')).toEqual({ $ref: '#/components/schemas/EditLink' })
-    expect(jsonBodySchema(spec, '/api/link/import', 'post')).toEqual({ $ref: '#/components/schemas/ImportData' })
+    expect(jsonBodySchema(spec, '/api/link/create', 'post')).toEqual({
+      $ref: '#/components/schemas/CreateLink',
+    })
+    expect(jsonBodySchema(spec, '/api/link/upsert', 'post')).toEqual({
+      $ref: '#/components/schemas/CreateLink',
+    })
+    expect(jsonBodySchema(spec, '/api/link/edit', 'put')).toEqual({
+      $ref: '#/components/schemas/EditLink',
+    })
+    expect(jsonBodySchema(spec, '/api/link/import', 'post')).toEqual({
+      $ref: '#/components/schemas/ImportData',
+    })
   })
 
   it('documents CreateLink without write-time generated defaults', async () => {
@@ -104,8 +115,8 @@ describe('openapi document', () => {
     const importData = spec.components?.schemas?.ImportData
     const variants = (importData?.anyOf ?? []) as JsonObject[]
 
-    const objectVariant = variants.find(variant => variant.type === 'object')
-    const arrayVariant = variants.find(variant => variant.type === 'array')
+    const objectVariant = variants.find((variant) => variant.type === 'object')
+    const arrayVariant = variants.find((variant) => variant.type === 'array')
 
     expect(objectVariant?.required).toEqual(['links'])
     expect(objectVariant?.properties?.version?.default).toBe('1.0')
@@ -122,20 +133,30 @@ describe('openapi document', () => {
   it('publishes geo routing in the create, edit, upsert, and import request schemas', async () => {
     const spec = await getOpenApiSpec()
     const importSchema = resolveSchema(spec, jsonBodySchema(spec, '/api/link/import', 'post'))
-    const importObjectVariant = (importSchema?.anyOf as JsonObject[] | undefined)?.find(variant => variant.type === 'object')
+    const importObjectVariant = (importSchema?.anyOf as JsonObject[] | undefined)?.find(
+      (variant) => variant.type === 'object',
+    )
 
     expect(JSON.stringify(spec.components?.schemas)).toContain('Geo-routing rules')
 
     const requestSchemas: Array<[string, JsonObject | undefined]> = [
-      ['POST /api/link/create', resolveSchema(spec, jsonBodySchema(spec, '/api/link/create', 'post'))],
+      [
+        'POST /api/link/create',
+        resolveSchema(spec, jsonBodySchema(spec, '/api/link/create', 'post')),
+      ],
       ['PUT /api/link/edit', resolveSchema(spec, jsonBodySchema(spec, '/api/link/edit', 'put'))],
-      ['POST /api/link/upsert', resolveSchema(spec, jsonBodySchema(spec, '/api/link/upsert', 'post'))],
+      [
+        'POST /api/link/upsert',
+        resolveSchema(spec, jsonBodySchema(spec, '/api/link/upsert', 'post')),
+      ],
       ['POST /api/link/import', importObjectVariant?.properties?.links?.items],
     ]
     for (const [label, schema] of requestSchemas) {
       const geo = schema?.properties?.geo
       expect(geo, `${label} must publish geo`).toMatchObject({ type: 'object' })
-      expect(geo?.description, `${label} geo must follow the Sink contract`).toMatch(/Geo-routing rules/)
+      expect(geo?.description, `${label} geo must follow the Sink contract`).toMatch(
+        /Geo-routing rules/,
+      )
     }
   })
 })

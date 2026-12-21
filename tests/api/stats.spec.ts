@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vite-plus/test'
+
 import { deleteStoredLinks, fetch, fetchWithAuth, postJson, useTestServer } from '../utils'
 
 useTestServer()
@@ -19,15 +20,19 @@ describe('/api/stats/counters', () => {
   it('does not count empty referers for direct-only traffic', async () => {
     const slug = `stats-direct-${crypto.randomUUID()}`
     slugs.push(slug)
-    expect((await postJson('/api/link/create', { slug, url: 'https://example.com/direct' })).status).toBe(201)
+    expect(
+      (await postJson('/api/link/create', { slug, url: 'https://example.com/direct' })).status,
+    ).toBe(201)
     expect((await fetch(`/${slug}`, { headers: { 'User-Agent': 'Mozilla/5.0' } })).status).toBe(301)
 
-    await expect.poll(async () => {
-      const response = await fetchWithAuth(`/api/stats/counters?slug=${slug}`)
-      expect(response.status).toBe(200)
-      const data = await response.json() as { data: unknown[] }
-      return data.data
-    }).toEqual([expect.objectContaining({ visits: 1, visitors: 1, referers: 0 })])
+    await expect
+      .poll(async () => {
+        const response = await fetchWithAuth(`/api/stats/counters?slug=${slug}`)
+        expect(response.status).toBe(200)
+        const data = (await response.json()) as { data: unknown[] }
+        return data.data
+      })
+      .toEqual([expect.objectContaining({ visits: 1, visitors: 1, referers: 0 })])
   })
 })
 
@@ -65,7 +70,7 @@ describe('/api/stats/metrics', () => {
     const response = await fetchWithAuth(`/api/stats/metrics?slug=0&type=${type}`)
     expect(response.status).toBe(200)
 
-    const data = await response.json() as { data: Array<{ name: unknown, count: number }> }
+    const data = (await response.json()) as { data: Array<{ name: unknown; count: number }> }
     expect(Array.isArray(data.data), `${type} must return a data array`).toBe(true)
     for (const row of data.data) {
       expect(row).toHaveProperty('name')
@@ -76,67 +81,100 @@ describe('/api/stats/metrics', () => {
   it('aggregates restored Sink metric types from stored events', async () => {
     const slug = `stats-metrics-${crypto.randomUUID()}`
     slugs.push(slug)
-    expect((await postJson('/api/link/create', { slug, url: 'https://example.com/metrics' })).status).toBe(201)
+    expect(
+      (await postJson('/api/link/create', { slug, url: 'https://example.com/metrics' })).status,
+    ).toBe(201)
     expect((await fetch(`/${slug}`, { headers: { 'User-Agent': 'Mozilla/5.0' } })).status).toBe(301)
 
-    await expect.poll(async () => {
-      const response = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=url`)
-      expect(response.status).toBe(200)
-      const data = await response.json() as { data: Array<{ name: string, count: number }> }
-      return data.data
-    }).toEqual([expect.objectContaining({ name: 'https://example.com/metrics', count: 1 })])
+    await expect
+      .poll(async () => {
+        const response = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=url`)
+        expect(response.status).toBe(200)
+        const data = (await response.json()) as { data: Array<{ name: string; count: number }> }
+        return data.data
+      })
+      .toEqual([expect.objectContaining({ name: 'https://example.com/metrics', count: 1 })])
 
-    await expect.poll(async () => {
-      const response = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=ua`)
-      expect(response.status).toBe(200)
-      const data = await response.json() as { data: Array<{ name: string, count: number }> }
-      return data.data
-    }).toEqual([expect.objectContaining({ name: 'Mozilla/5.0', count: 1 })])
+    await expect
+      .poll(async () => {
+        const response = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=ua`)
+        expect(response.status).toBe(200)
+        const data = (await response.json()) as { data: Array<{ name: string; count: number }> }
+        return data.data
+      })
+      .toEqual([expect.objectContaining({ name: 'Mozilla/5.0', count: 1 })])
 
-    await expect.poll(async () => {
-      const response = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=latitude`)
-      expect(response.status).toBe(200)
-      const data = await response.json() as { data: Array<{ name: unknown, count: number }> }
-      return data.data
-    }).toEqual([expect.objectContaining({ count: 1 })])
+    await expect
+      .poll(async () => {
+        const response = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=latitude`)
+        expect(response.status).toBe(200)
+        const data = (await response.json()) as { data: Array<{ name: unknown; count: number }> }
+        return data.data
+      })
+      .toEqual([expect.objectContaining({ count: 1 })])
   })
 
   it('records and filters incoming UTM sources and campaigns end-to-end', async () => {
     const slug = `stats-utm-${crypto.randomUUID()}`
     slugs.push(slug)
-    expect((await postJson('/api/link/create', { slug, url: 'https://example.com/utm?utm_source=dest' })).status).toBe(201)
-    expect((await fetch(`/${slug}?utm_source=posters%2Cprint&utm_campaign=Open+Day`, { headers: { 'User-Agent': 'Mozilla/5.0' } })).status).toBe(301)
+    expect(
+      (await postJson('/api/link/create', { slug, url: 'https://example.com/utm?utm_source=dest' }))
+        .status,
+    ).toBe(201)
+    expect(
+      (
+        await fetch(`/${slug}?utm_source=posters%2Cprint&utm_campaign=Open+Day`, {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+        })
+      ).status,
+    ).toBe(301)
     expect((await fetch(`/${slug}`, { headers: { 'User-Agent': 'Mozilla/5.0' } })).status).toBe(301)
 
-    await expect.poll(async () => {
-      const response = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=utm_source`)
-      expect(response.status).toBe(200)
-      const data = await response.json() as { data: Array<{ name: string, count: number }> }
-      return data.data
-    }).toEqual(expect.arrayContaining([
-      { name: 'posters,print', count: 1 },
-      { name: '', count: 1 },
-    ]))
+    await expect
+      .poll(async () => {
+        const response = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=utm_source`)
+        expect(response.status).toBe(200)
+        const data = (await response.json()) as { data: Array<{ name: string; count: number }> }
+        return data.data
+      })
+      .toEqual(
+        expect.arrayContaining([
+          { name: 'posters,print', count: 1 },
+          { name: '', count: 1 },
+        ]),
+      )
 
-    const filteredTagged = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=utm_campaign&utm_source=${encodeURIComponent('posters,print')}`)
+    const filteredTagged = await fetchWithAuth(
+      `/api/stats/metrics?slug=${slug}&type=utm_campaign&utm_source=${encodeURIComponent('posters,print')}`,
+    )
     expect(filteredTagged.status).toBe(200)
     expect(await filteredTagged.json()).toEqual({ data: [{ name: 'Open Day', count: 1 }] })
 
-    const filteredUntagged = await fetchWithAuth(`/api/stats/metrics?slug=${slug}&type=utm_campaign&utm_source=`)
+    const filteredUntagged = await fetchWithAuth(
+      `/api/stats/metrics?slug=${slug}&type=utm_campaign&utm_source=`,
+    )
     expect(filteredUntagged.status).toBe(200)
     expect(await filteredUntagged.json()).toEqual({ data: [{ name: '', count: 1 }] })
   })
 
-  it.each(['bad\nsource', 'x'.repeat(129)])('rejects invalid UTM source filters', async (source) => {
-    const response = await fetchWithAuth(`/api/stats/metrics?type=utm_campaign&utm_campaign=Spring&utm_source=${encodeURIComponent(source)}`)
-    expect(response.status).toBe(400)
-  })
+  it.each(['bad\nsource', 'x'.repeat(129)])(
+    'rejects invalid UTM source filters',
+    async (source) => {
+      const response = await fetchWithAuth(
+        `/api/stats/metrics?type=utm_campaign&utm_campaign=Spring&utm_source=${encodeURIComponent(source)}`,
+      )
+      expect(response.status).toBe(400)
+    },
+  )
 
-  it.each(['invalid', 'colo'])('returns 400 for the non-allowlisted %s metric type', async (type) => {
-    const response = await fetchWithAuth(`/api/stats/metrics?slug=0&type=${type}`)
+  it.each(['invalid', 'colo'])(
+    'returns 400 for the non-allowlisted %s metric type',
+    async (type) => {
+      const response = await fetchWithAuth(`/api/stats/metrics?slug=0&type=${type}`)
 
-    expect(response.status).toBe(400)
-  })
+      expect(response.status).toBe(400)
+    },
+  )
 
   it('returns 400 when type parameter is missing', async () => {
     const response = await fetchWithAuth('/api/stats/metrics?slug=0')
@@ -161,12 +199,16 @@ describe('/api/stats/views', () => {
   })
 
   it('accepts an offset-style timezone', async () => {
-    const response = await fetchWithAuth('/api/stats/views?slug=0&unit=day&clientTimezone=Etc/GMT-8')
+    const response = await fetchWithAuth(
+      '/api/stats/views?slug=0&unit=day&clientTimezone=Etc/GMT-8',
+    )
     expect(response.status).toBe(200)
   })
 
   it('returns 400 for invalid clientTimezone format', async () => {
-    const response = await fetchWithAuth('/api/stats/views?slug=0&unit=day&clientTimezone=invalid<>timezone')
+    const response = await fetchWithAuth(
+      '/api/stats/views?slug=0&unit=day&clientTimezone=invalid<>timezone',
+    )
 
     expect(response.status).toBe(400)
   })

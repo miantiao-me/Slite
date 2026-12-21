@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'vite-plus/test'
+
 import type { VerifyResponse } from '../../shared/types/auth'
-import { describe, expect, it } from 'vitest'
 import { TestServer } from '../helpers/server'
 import { fetch, fetchWithAuth, server, useTestServer } from '../utils'
 
@@ -36,12 +37,18 @@ describe('site token startup validation', () => {
       const page = await globalThis.fetch(new URL('/', tokenless.url))
       expect(page.status).toBe(200)
 
-      for (const authorization of [`Bearer ${tokenless.token}`, 'Bearer another-random-token', undefined]) {
-        const response = await globalThis.fetch(new URL('/api/verify', tokenless.url), authorization ? { headers: { Authorization: authorization } } : {})
+      for (const authorization of [
+        `Bearer ${tokenless.token}`,
+        'Bearer another-random-token',
+        undefined,
+      ]) {
+        const response = await globalThis.fetch(
+          new URL('/api/verify', tokenless.url),
+          authorization ? { headers: { Authorization: authorization } } : {},
+        )
         expect(response.status).toBe(401)
       }
-    }
-    finally {
+    } finally {
       await tokenless.dispose()
     }
   })
@@ -73,7 +80,9 @@ describe('/api/verify', () => {
     ['/api/backup', 'POST'],
   ])('guards %s before processing its request', async (path, method) => {
     expect((await fetch(path, { method })).status).toBe(401)
-    expect((await fetch(path, { method, headers: { Authorization: 'Basic invalid' } })).status).toBe(401)
+    expect(
+      (await fetch(path, { method, headers: { Authorization: 'Basic invalid' } })).status,
+    ).toBe(401)
   })
 
   it('returns the expected verification data with valid auth', async () => {
@@ -81,7 +90,7 @@ describe('/api/verify', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('Content-Type')).toContain('application/json')
 
-    const data = await response.json() as VerifyResponse
+    const data = (await response.json()) as VerifyResponse
     expect(data).toMatchObject({
       name: 'Slite',
       authMethod: 'site-token',

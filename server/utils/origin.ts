@@ -1,14 +1,17 @@
-import type { H3Event } from 'h3'
-import { getRequestHost, getRequestProtocol } from 'h3'
+import type { H3Event } from 'nitro/h3'
+import { getRequestHost, getRequestProtocol } from 'nitro/h3'
+
 import { normalizeDomain } from '#shared/utils/domain'
 
+import { getRuntimeConfig } from '../config/runtime'
+
 export function requestProtocol(event: H3Event): string {
-  const trusted = useRuntimeConfig(event).trustProxy === true
+  const trusted = getRuntimeConfig(event).trustProxy === true
   return getRequestProtocol(event, { xForwardedProto: trusted })
 }
 
 export function requestHost(event: H3Event): string {
-  const trusted = useRuntimeConfig(event).trustProxy === true
+  const trusted = getRuntimeConfig(event).trustProxy === true
   return getRequestHost(event, { xForwardedHost: trusted })
 }
 
