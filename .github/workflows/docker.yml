@@ -27,16 +27,33 @@ jobs:
 
       # Untagged default-branch builds get the branch name plus `latest`; tag
       # builds only get the tag itself.
+      - id: no_geoip
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          flavor: |
+            latest=false
+            suffix=-no-geoip
+          tags: &image-tags |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: no-geoip
+          push: true
+          tags: ${{ steps.no_geoip.outputs.tags }}
+          labels: ${{ steps.no_geoip.outputs.labels }}
+
       - id: meta
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           flavor: |
             latest=false
-          tags: |
-            type=ref,event=branch
-            type=ref,event=tag
-            type=raw,value=latest,enable={{is_default_branch}}
+          tags: *image-tags
 
       - uses: docker/build-push-action@v6
         with:

@@ -70,7 +70,7 @@ Slite and [Sink](https://github.com/miantiao-me/Sink) are sibling versions of th
 - **ORM**: [Drizzle ORM](https://orm.drizzle.team/)
 - **Analytics Engine**: Local [DuckDB](https://duckdb.org/) at `/data/analytics.duckdb`
 - **Object Storage**: [unstorage](https://unstorage.unjs.io/) filesystem driver for uploaded images (`/data/files/images`) and link backups (`/data/backups`)
-- **GeoIP**: [DB-IP](https://db-ip.com) City Lite (CC BY 4.0) via `maxmind`, bundled in release images
+- **GeoIP**: [DB-IP](https://db-ip.com) City Lite (CC BY 4.0) via `maxmind`, bundled in the default image
 - **AI**: Optional [xsai](https://github.com/moeru-ai/xsai) against an OpenAI-compatible provider
 - **Toolchain & Docs**: [Vite+](https://viteplus.dev/) and [Fumadocs](https://fumadocs.dev/)
 - **Deployment**: [Docker](https://www.docker.com/) and Compose
@@ -130,11 +130,13 @@ The full reference, including webhook, retention, and redirect options, lives in
 
 ### GeoIP
 
-Release images bundle the monthly **DB-IP City Lite** database. The upstream data is published by [DB-IP](https://db-ip.com) under this attribution:
+The default image bundles the monthly **DB-IP City Lite** database. The upstream data is published by [DB-IP](https://db-ip.com) under this attribution:
 
 > Contains the DB-IP City Lite database (https://db-ip.com). DB-IP City Lite is licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).
 
-The image ships the same notice at `/app/geoip/ATTRIBUTION.txt`. City Lite provides country, region, city, and coordinates, and **no time-zone data**, so Slite never reports a time zone from it.
+To skip the database download, use `ghcr.io/miantiao-me/slite:latest-no-geoip` or append `-no-geoip` to a version tag. To build it locally, run `docker build --target no-geoip -t slite:no-geoip .`. You can still mount your own MMDB at `/data/geoip.mmdb`.
+
+The default image ships the same notice at `/app/geoip/ATTRIBUTION.txt`. City Lite provides country, region, city, and coordinates, and **no time-zone data**, so Slite never reports a time zone from it.
 
 A readable database is resolved in this order: `SLITE_GEOIP_PATH`, `/data/geoip.mmdb`, `/data/dbip-city-lite.mmdb`, then the bundled image database. Lookups fail open: without a database, geographic fields stay empty and the rest of the application keeps working.
 

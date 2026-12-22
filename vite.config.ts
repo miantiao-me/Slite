@@ -52,7 +52,7 @@ export default defineConfig({
         // so the Docker runtime provides them from production node_modules.
         external: ['node:sqlite', '@duckdb/node-api', '@duckdb/node-bindings', 'undici'],
       },
-      // Bundle pure-JS server dependencies so the distroless runtime image only needs
+      // Bundle pure-JS server dependencies so the runtime image only needs
       // production dependencies (`@duckdb/node-api`, `undici`).
       noExternals: [
         '@modelcontextprotocol/server',

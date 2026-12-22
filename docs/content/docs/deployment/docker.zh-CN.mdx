@@ -5,7 +5,7 @@ description: 使用官方 GHCR 容器镜像或本地 Compose 源码构建部署 
 
 Slite 作为轻量容器镜像发布于 GitHub Container Registry（GHCR），亦可直接使用仓库中的 Dockerfile 和 Compose 配置完成本地源码构建与运行。
 
-运行镜像基于 [distroless](https://github.com/GoogleContainerTools/distroless) Node.js 24 构建：内部仅包含 Node.js 运行时，不包含 Shell 或系统包管理器，并以非 root 用户 UID `5483` 运行。
+两种镜像均基于 Alpine Linux 3.24，使用系统提供的 Node.js 24，并包含完整的 ICU 数据和时区数据。Slite 以非 root 用户运行，UID 和 GID 均为 `5483`。
 
 ## 1. 使用 Compose 快速启动
 
@@ -55,7 +55,7 @@ sudo chown -R 5483:5483 /srv/slite
 
 ## GeoIP 数据库
 
-发布版 Docker 镜像在 `/app/geoip/dbip-city-lite.mmdb` 中内置了按月更新的 **DB-IP City Lite** 数据库，地理位置分析开箱即用。
+默认 Docker 镜像在 `/app/geoip/dbip-city-lite.mmdb` 中内置了按月更新的 **DB-IP City Lite** 数据库，地理位置分析开箱即用。
 
 DB-IP City Lite 遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可：
 
@@ -71,6 +71,12 @@ DB-IP City Lite 遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 地理位置查询遵循**平稳回退**（fail-open）原则：若未找到有效数据库，地理位置字段保持为空，短链接跳转与访问分析日志记录照常进行。注意 City Lite 包含国家、地区、城市和坐标数据，但不包含时区数据。
 
 ## 自定义镜像构建
+
+如需不含 IP 库的镜像，请使用 `ghcr.io/miantiao-me/slite:latest-no-geoip`，或在版本标签后加上 `-no-geoip`。仍可将自己的 MMDB 文件挂载到 `/data/geoip.mmdb`。以下构建命令会跳过 DB-IP 下载。
+
+```sh
+docker build --target no-geoip -t slite:no-geoip .
+```
 
 自行构建镜像时，可通过构建参数锁定特定月份的 [DB-IP](https://db-ip.com) City Lite 版本：
 

@@ -5,7 +5,7 @@ description: Deploy Slite using the official GHCR container image or local Compo
 
 Slite is distributed as a lightweight container image on GitHub Container Registry (GHCR) and can also be built directly from source using the repository's Dockerfile and Compose setup.
 
-The container image is built on [distroless](https://github.com/GoogleContainerTools/distroless) Node.js 24: it contains only the Node.js runtime without a shell or package manager, and runs under the non-root user UID `5483`.
+Both images use Alpine Linux 3.24 with the system Node.js 24 package, full ICU data, and time zone data. Slite runs as a non-root user with UID and GID `5483`.
 
 ## 1. Quick start with Compose
 
@@ -55,7 +55,7 @@ Legacy `NUXT_SITE_TOKEN`, `NITRO_*`, `NUXT_PUBLIC_*`, and `NUXT_*` variable name
 
 ## GeoIP database
 
-Release images bundle the monthly **DB-IP City Lite** database at `/app/geoip/dbip-city-lite.mmdb`, enabling geographic analytics out of the box.
+The default image bundles the monthly **DB-IP City Lite** database at `/app/geoip/dbip-city-lite.mmdb`, enabling geographic analytics out of the box.
 
 DB-IP City Lite is published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
 
@@ -71,6 +71,12 @@ The database resolution priority order is:
 Lookups follow a **fail-open** policy: if no valid database is found, geographic fields remain empty while all link resolution and analytics logging continue uninterrupted. Note that City Lite provides country, region, city, and coordinates, but does not contain time-zone data.
 
 ## Custom image builds
+
+Use `ghcr.io/miantiao-me/slite:latest-no-geoip` or append `-no-geoip` to a version tag for an image without a bundled database. You can still mount your own MMDB at `/data/geoip.mmdb`. To build locally without downloading DB-IP, run the following command.
+
+```sh
+docker build --target no-geoip -t slite:no-geoip .
+```
 
 When building the image yourself, you can specify a pinned [DB-IP](https://db-ip.com) City Lite release:
 
