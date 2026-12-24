@@ -31,6 +31,7 @@ Slite **绝不盲信**明文身份请求头或未验签的 Cookie，而是基于
 | `SLITE_AUTH_JWT_ALGORITHMS`    | `RS256`                   | 允许的非对称签名算法列表（逗号分隔），支持 `RS256/384/512`、`PS256/384/512`、`ES256/384/512`、`EdDSA`。             |
 | `SLITE_AUTH_JWT_USER_CLAIM`    | `sub`                     | 提取用户唯一标识 `userID` 的顶层 Claim 名称。                                                                       |
 | `SLITE_AUTH_JWT_EMAIL_CLAIM`   | `email`                   | 提取用户邮箱 `userEmail`（用于归属隔离与头像展示）的顶层 Claim 名称。                                               |
+| `SLITE_AUTH_JWT_NAME_CLAIM`    | 空                        | 可选的显示名称字段，支持点分路径。默认使用邮箱前缀。                                                                |
 | `SLITE_AUTH_JWT_SERVICE_CLAIM` | 空                        | 可选：机器服务令牌标识 Claim（如 Cloudflare Access 的 `common_name`），命中无邮箱服务令牌时赋予 `root` 管理员权限。 |
 | `SLITE_AUTH_JWT_LOGOUT_URL`    | 空                        | 可选：点击退出登录时跳转的网关登出地址（支持 `/` 开头的同源路径或 `http(s)://` 地址）。                             |
 | `SLITE_ADMIN_EMAILS`           | 空                        | 逗号分隔的管理员邮箱白名单（忽略大小写）。                                                                          |
@@ -54,6 +55,8 @@ SLITE_AUTH_JWT_SERVICE_CLAIM=common_name
 SLITE_AUTH_JWT_LOGOUT_URL=/cdn-cgi/access/logout
 SLITE_ADMIN_EMAILS=admin@example.com
 ```
+
+若要在侧栏显示用户名，请在 Cloudflare Access 身份提供商的 **OIDC Claims** 中添加 `preferred_username`。如果应用 JWT 将它放在 `custom` 对象中，请设置 `SLITE_AUTH_JWT_NAME_CLAIM=custom.preferred_username`。Slite 保留原始大小写，字段缺失或不是非空字符串时仍显示邮箱前缀。短链归属和管理员权限仍按邮箱判断。
 
 ### Authentik（Proxy Provider / Outpost）
 

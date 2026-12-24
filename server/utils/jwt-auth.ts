@@ -32,6 +32,7 @@ export interface RawJwtAuthConfig {
   authJwtAlgorithms?: unknown
   authJwtUserClaim?: unknown
   authJwtEmailClaim?: unknown
+  authJwtNameClaim?: unknown
   authJwtServiceClaim?: unknown
   authJwtLogoutUrl?: unknown
 }
@@ -45,6 +46,7 @@ export interface JwtAuthConfig {
   algorithms: JwtAuthAlgorithm[]
   userClaim: string
   emailClaim: string
+  nameClaim?: string
   serviceClaim: string
   logoutUrl?: string
 }
@@ -54,6 +56,7 @@ export type JwtIdentity =
       kind: 'user'
       userID: string
       userEmail: string
+      displayName?: string
     }
   | {
       kind: 'service'
@@ -64,6 +67,7 @@ export type JwtAuthContext =
       authMethod: 'access-user'
       userID: string
       userEmail: string
+      displayName?: string
     }
   | {
       authMethod: 'access-service'
@@ -163,6 +167,7 @@ export function resolveJwtAuthConfig(raw: RawJwtAuthConfig): JwtAuthConfig | nul
   const emailClaim = String(raw.authJwtEmailClaim ?? '').trim()
   if (!emailClaim) throw new Error('NUXT_AUTH_JWT_EMAIL_CLAIM must not be empty')
 
+  const nameClaim = String(raw.authJwtNameClaim ?? '').trim()
   const serviceClaim = String(raw.authJwtServiceClaim ?? '').trim()
   const logoutUrl = parseLogoutUrl(raw.authJwtLogoutUrl)
 
@@ -175,6 +180,7 @@ export function resolveJwtAuthConfig(raw: RawJwtAuthConfig): JwtAuthConfig | nul
     algorithms: algorithms as JwtAuthAlgorithm[],
     userClaim,
     emailClaim,
+    ...(nameClaim ? { nameClaim } : {}),
     serviceClaim,
     ...(logoutUrl ? { logoutUrl } : {}),
   }
@@ -230,8 +236,32 @@ function extractJwtCandidates(
 
 export type VerifyJwtTokenOptions = Pick<
   JwtAuthConfig,
-  'issuer' | 'audience' | 'jwksUrl' | 'algorithms' | 'userClaim' | 'emailClaim' | 'serviceClaim'
+  | 'issuer'
+  | 'audience'
+  | 'jwksUrl'
+  | 'algorithms'
+  | 'userClaim'
+  | 'emailClaim'
+  | 'nameClaim'
+  | 'serviceClaim'
 >
+
+function readDisplayName(payload: Record<string, unknown>, claim: string): string | undefined {
+  // Gateways such as Cloudflare Access nest custom claims under a single object.
+  let value: unknown = payload
+  for (const key of claim.split('.')) {
+    if (
+      !key ||
+      !value ||
+      typeof value !== 'object' ||
+      Array.isArray(value) ||
+      !Object.hasOwn(value, key)
+    )
+      return undefined
+    value = (value as Record<string, unknown>)[key]
+  }
+  return typeof value === 'string' ? value.trim() || undefined : undefined
+}
 
 export async function verifyJwtAuthToken(
   token: string,
@@ -253,10 +283,12 @@ export async function verifyJwtAuthToken(
       const userID = typeof rawUser === 'string' ? rawUser.trim() : ''
       if (!userID || !userEmail) return null
 
+      const displayName = config.nameClaim ? readDisplayName(payload, config.nameClaim) : undefined
       return {
         kind: 'user',
         userID,
         userEmail,
+        ...(displayName ? { displayName } : {}),
       }
     }
 
@@ -278,6 +310,7 @@ export function mapJwtIdentity(identity: JwtIdentity, hostname: string): JwtAuth
       authMethod: 'access-user',
       userID: identity.userID,
       userEmail: identity.userEmail,
+      ...(identity.displayName ? { displayName: identity.displayName } : {}),
     }
   }
 

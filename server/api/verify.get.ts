@@ -25,6 +25,7 @@ export default defineHandler((event) => {
   const authMethod: unknown = event.context.authMethod
   const userID: unknown = event.context.userID
   const userEmail: unknown = event.context.userEmail
+  const displayName: unknown = event.context.displayName
   if (
     (authMethod !== 'site-token' &&
       authMethod !== 'access-user' &&
@@ -49,6 +50,7 @@ export default defineHandler((event) => {
     authMethod,
     userID,
     userEmail,
+    ...(authMethod === 'access-user' && typeof displayName === 'string' ? { displayName } : {}),
     accessEnabled: isJwtAuthEnabled(event),
     ...(accessLogoutUrl ? { accessLogoutUrl } : {}),
     isAdmin: isAdmin(event),

@@ -34,6 +34,7 @@ Set `SLITE_AUTH_MODE=jwt` to authenticate users through a standard JWT or OIDC g
 | `SLITE_AUTH_JWT_ALGORITHMS`    | `RS256`                   | Comma-separated asymmetric algorithms (`RS256/384/512`, `PS256/384/512`, `ES256/384/512`, `EdDSA`). |
 | `SLITE_AUTH_JWT_USER_CLAIM`    | `sub`                     | Top-level claim mapped to `userID`.                                                                 |
 | `SLITE_AUTH_JWT_EMAIL_CLAIM`   | `email`                   | Top-level claim mapped to `userEmail` for link ownership.                                           |
+| `SLITE_AUTH_JWT_NAME_CLAIM`    | Empty                     | Optional display name claim or dotted path. Defaults to the email prefix.                           |
 | `SLITE_AUTH_JWT_SERVICE_CLAIM` | Empty                     | Optional claim identifying non-human service tokens granted `root` admin access.                    |
 | `SLITE_AUTH_JWT_LOGOUT_URL`    | Empty                     | Optional gateway logout path or HTTP(S) URL.                                                        |
 | `SLITE_ADMIN_EMAILS`           | Empty                     | Comma-separated emails granted full admin access in `jwt` mode.                                     |

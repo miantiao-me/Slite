@@ -21,6 +21,7 @@ export interface ServerRuntimeConfig {
   authJwtAlgorithms: string
   authJwtUserClaim: string
   authJwtEmailClaim: string
+  authJwtNameClaim: string
   authJwtServiceClaim: string
   authJwtLogoutUrl: string
   adminEmails: string
@@ -149,6 +150,7 @@ export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
     authJwtAlgorithms: readString(env, keysFor('AUTH_JWT_ALGORITHMS'), 'RS256'),
     authJwtUserClaim: readString(env, keysFor('AUTH_JWT_USER_CLAIM'), 'sub'),
     authJwtEmailClaim: readString(env, keysFor('AUTH_JWT_EMAIL_CLAIM'), 'email'),
+    authJwtNameClaim: readString(env, keysFor('AUTH_JWT_NAME_CLAIM')),
     authJwtServiceClaim: readString(env, keysFor('AUTH_JWT_SERVICE_CLAIM')),
     authJwtLogoutUrl: readString(env, keysFor('AUTH_JWT_LOGOUT_URL')),
     adminEmails: readString(env, keysFor('ADMIN_EMAILS')),

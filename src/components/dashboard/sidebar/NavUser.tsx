@@ -19,17 +19,19 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 export function NavUser() {
   const { t } = useTranslation()
   const { isMobile } = useSidebar()
   const userEmail = useAuthStore((state) => state.userEmail)
+  const displayName = useAuthStore((state) => state.displayName)
   const [menuOpen, setMenuOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [avatar, setAvatar] = useState<{ email: string; url: string }>({ email: '', url: '' })
 
-  const name = userEmail?.split('@')[0] || ''
+  const name = displayName || userEmail?.split('@')[0] || ''
   const email = userEmail || ''
   const avatarFallback = name.charAt(0).toUpperCase() || 'R'
   const avatarUrl = userEmail && avatar.email === userEmail ? avatar.url : ''
@@ -68,7 +70,9 @@ export function NavUser() {
                   <AvatarFallback className="rounded-full">{avatarFallback}</AvatarFallback>
                 </Avatar>
                 <div className="grid min-w-0 flex-1 text-left text-sm/tight">
-                  <span className="truncate font-medium capitalize">{name}</span>
+                  <span className={cn('truncate font-medium', !displayName && 'capitalize')}>
+                    {name}
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">{email}</span>
                 </div>
                 <ChevronsUpDown aria-hidden="true" className="ml-auto size-4" />
@@ -89,7 +93,9 @@ export function NavUser() {
                     <AvatarFallback className="rounded-full">{avatarFallback}</AvatarFallback>
                   </Avatar>
                   <div className="grid min-w-0 flex-1 text-left text-sm/tight">
-                    <span className="truncate font-semibold capitalize">{name}</span>
+                    <span className={cn('truncate font-semibold', !displayName && 'capitalize')}>
+                      {name}
+                    </span>
                     <span className="truncate text-xs text-muted-foreground">{email}</span>
                   </div>
                 </div>
