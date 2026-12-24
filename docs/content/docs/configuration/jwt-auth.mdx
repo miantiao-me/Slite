@@ -31,6 +31,7 @@ Slite never trusts unverified identity headers or cookies. Every JWT is cryptogr
 | `SLITE_AUTH_JWT_ALGORITHMS`    | `RS256`                   | Comma-separated asymmetric algorithms (`RS256/384/512`, `PS256/384/512`, `ES256/384/512`, `EdDSA`).                                          |
 | `SLITE_AUTH_JWT_USER_CLAIM`    | `sub`                     | Top-level JWT claim mapped to `userID`.                                                                                                      |
 | `SLITE_AUTH_JWT_EMAIL_CLAIM`   | `email`                   | Top-level JWT claim mapped to `userEmail` (used for ownership and avatars).                                                                  |
+| `SLITE_AUTH_JWT_NAME_CLAIM`    | Empty                     | Optional display name claim or dotted path. Defaults to the email prefix.                                                                    |
 | `SLITE_AUTH_JWT_SERVICE_CLAIM` | Empty                     | Optional claim identifying non-human service tokens without an email (e.g. `common_name` on Cloudflare Access), granted `root` admin access. |
 | `SLITE_AUTH_JWT_LOGOUT_URL`    | Empty                     | Optional root-relative path or HTTP(S) URL visited when a gateway user clicks Log out.                                                       |
 | `SLITE_ADMIN_EMAILS`           | Empty                     | Comma-separated emails treated as administrators (case-insensitive).                                                                         |
@@ -54,6 +55,8 @@ SLITE_AUTH_JWT_SERVICE_CLAIM=common_name
 SLITE_AUTH_JWT_LOGOUT_URL=/cdn-cgi/access/logout
 SLITE_ADMIN_EMAILS=admin@example.com
 ```
+
+To show a username in the sidebar, add `preferred_username` to the identity provider’s **OIDC Claims** in Cloudflare Access. If the application JWT includes it under `custom`, set `SLITE_AUTH_JWT_NAME_CLAIM=custom.preferred_username`. Slite preserves the original casing and falls back to the email prefix if the claim is missing, blank, or not a string. Link ownership and admin checks still use email.
 
 ### Authentik (Proxy Provider / Outpost)
 

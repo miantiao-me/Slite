@@ -148,6 +148,7 @@ beforeAll(async () => {
     NUXT_AUTH_JWT_ALGORITHMS: 'RS256',
     NUXT_AUTH_JWT_USER_CLAIM: 'sub',
     NUXT_AUTH_JWT_EMAIL_CLAIM: 'email',
+    SLITE_AUTH_JWT_NAME_CLAIM: 'custom.preferred_username',
     NUXT_AUTH_JWT_SERVICE_CLAIM: 'common_name',
     NUXT_AUTH_JWT_LOGOUT_URL: '/cdn-cgi/access/logout',
     NUXT_ADMIN_EMAILS: ADMIN,
@@ -186,6 +187,23 @@ describe('jWT gateway authentication and session verification', () => {
     } finally {
       await server.dispose()
     }
+  })
+
+  it('returns the nested display name without changing identity or granting admin access', async () => {
+    const jwt = await signToken({
+      sub: 'alice',
+      email: ALICE,
+      custom: { preferred_username: ADMIN },
+    })
+    const response = await fetch(new URL('/api/verify', jwtServer.url), {
+      headers: { 'Cf-Access-Jwt-Assertion': jwt },
+    })
+    expect(await response.json()).toMatchObject({
+      displayName: ADMIN,
+      userID: 'alice',
+      userEmail: ALICE,
+      isAdmin: false,
+    })
   })
 
   it('authenticates users, admins, cookies, and service tokens, and enforces CSRF rules', async () => {

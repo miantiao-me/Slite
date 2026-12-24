@@ -34,6 +34,7 @@ description: Slite 支持的全部环境变量——核心配置、JWT 网关认
 | `SLITE_AUTH_JWT_ALGORITHMS`    | `RS256`                   | 逗号分隔的非对称签名算法（`RS256/384/512`、`PS256/384/512`、`ES256/384/512`、`EdDSA`）。 |
 | `SLITE_AUTH_JWT_USER_CLAIM`    | `sub`                     | 提取 `userID` 的顶层 Claim 名称。                                                        |
 | `SLITE_AUTH_JWT_EMAIL_CLAIM`   | `email`                   | 提取 `userEmail`（用于归属隔离）的顶层 Claim 名称。                                      |
+| `SLITE_AUTH_JWT_NAME_CLAIM`    | 空                        | 可选的显示名称字段，支持点分路径。默认使用邮箱前缀。                                     |
 | `SLITE_AUTH_JWT_SERVICE_CLAIM` | 空                        | 可选：机器服务令牌标识 Claim，命中无邮箱令牌时赋予 `root` 管理员权限。                   |
 | `SLITE_AUTH_JWT_LOGOUT_URL`    | 空                        | 可选：网关退出登录路径或 HTTP(S) URL。                                                   |
 | `SLITE_ADMIN_EMAILS`           | 空                        | `jwt` 模式下逗号分隔的管理员邮箱列表。                                                   |
