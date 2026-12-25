@@ -1,0 +1,13 @@
+# Preserve links to the former quick-start, import/export, and backup pages.
+/guide/getting-started /deployment/docker/ 301
+/guide/getting-started/ /deployment/docker/ 301
+/features/import-export /features/data/ 301
+/features/import-export/ /features/data/ 301
+/features/backups /features/data/ 301
+/features/backups/ /features/data/ 301
+/zh-CN/guide/getting-started /zh-CN/deployment/docker/ 301
+/zh-CN/guide/getting-started/ /zh-CN/deployment/docker/ 301
+/zh-CN/features/import-export /zh-CN/features/data/ 301
+/zh-CN/features/import-export/ /zh-CN/features/data/ 301
+/zh-CN/features/backups /zh-CN/features/data/ 301
+/zh-CN/features/backups/ /zh-CN/features/data/ 301

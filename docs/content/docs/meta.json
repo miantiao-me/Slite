@@ -3,15 +3,12 @@
   "pages": [
     "index",
     "---Get Started---",
-    "guide/getting-started",
-    "guide/architecture",
     "deployment/docker",
     "deployment/upgrading",
     "---Features---",
     "features/links",
     "features/analytics",
-    "features/backups",
-    "features/import-export",
+    "features/data",
     "features/ai",
     "---Configuration & Integrations---",
     "configuration/index",
@@ -20,6 +17,7 @@
     "integrations/index",
     "api/index",
     "---Support---",
-    "faqs"
+    "faqs",
+    "privacy"
   ]
 }

@@ -1,0 +1,22 @@
+---
+title: Privacy
+description: What Slite stores and how operators control data on their own instances.
+---
+
+Slite runs on infrastructure managed by the instance operator. The operator controls access to the instance, the data it stores, and how long that data is kept.
+
+## Links and visit analytics
+
+Slite stores link settings in SQLite, uploaded images on the instance filesystem, and visit analytics in DuckDB. A visit can record the time, IP address, referring site, browser and device information, UTM source and campaign, and approximate location when GeoIP is available. [Analytics and Realtime](/features/analytics)
+
+## Dashboard and optional services
+
+When you sign in with a site token, the dashboard keeps it in browser storage and sends it to your Slite instance to authenticate requests. Signing out clears the stored token. For JWT gateway login, the instance operator configures the identity provider. [JWT gateway authentication](/configuration/jwt-auth)
+
+The operator can enable integrations that send data to configured services. AI suggestions send the destination URL to the chosen provider. Click webhooks send a limited set of visit details to the configured endpoint. Optional safety checks look up the destination hostname using the configured DNS provider. [Optional AI](/features/ai) · [Click Webhooks](/configuration/webhooks) · [Link safety](/features/links)
+
+## Retention and privacy requests
+
+An operator can set `SLITE_ANALYTICS_RETENTION` to remove older visit events automatically. Exports and backups are stored separately and follow the operator's backup policy. Contact the operator of the instance for requests about data held there. [Configuration](/configuration#access-log-retention) · [Import, Export & Backups](/features/data)
+
+For questions about Slite itself, use [GitHub Issues](https://github.com/miantiao-me/Slite/issues). Keep site tokens and private link details out of public reports.

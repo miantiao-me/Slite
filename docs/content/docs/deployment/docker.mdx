@@ -1,5 +1,5 @@
 ---
-title: Deploy with Docker and Compose
+title: Quick Start & Deploy
 description: Deploy Slite using the official GHCR container image or local Compose build with persistent local storage.
 ---
 
@@ -15,6 +15,7 @@ The repository's `compose.yaml` pulls the official image by default:
 git clone https://github.com/miantiao-me/Slite.git
 cd Slite
 cp .env.example .env
+# Set SLITE_SITE_TOKEN in .env
 docker compose up -d
 ```
 
@@ -26,6 +27,19 @@ To build the image locally from source instead of pulling from GHCR:
 docker compose up -d --build
 docker compose logs -f
 ```
+
+Create your first short link in the dashboard and open it to verify the redirect. Slite applies SQLite migrations on startup.
+
+## Run from source
+
+Local development requires Node.js 24 or later and pnpm 12. Configure `SLITE_SITE_TOKEN`, then run the following from the repository:
+
+```sh
+pnpm install
+pnpm dev
+```
+
+The development server listens on port `5483` and stores local data in `./data` by default.
 
 ## 2. Persistent storage and permissions
 
@@ -93,4 +107,4 @@ If omitted, the build fetches the current month's release, falling back to the p
 - **Volume retention:** Never run `docker compose down -v` during maintenance or upgrades, as it deletes persistent named volumes.
 - **Scheduled backups:** Automatic link backups run every 24 hours after process startup and retain the latest 30 snapshots. Set `SLITE_DISABLE_AUTO_BACKUP=true` in `.env` to disable them.
 
-For routine upgrades, see [Upgrading Slite](/deployment/upgrading).
+See [Upgrading Slite](/deployment/upgrading), [Import, Export & Backups](/features/data), and [Storage architecture](/guide/architecture) for more details.

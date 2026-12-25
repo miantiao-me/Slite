@@ -1,5 +1,5 @@
 ---
-title: Docker 与 Compose 部署
+title: 快速开始与部署
 description: 使用官方 GHCR 容器镜像或本地 Compose 源码构建部署 Slite，并配置持久化本地存储。
 ---
 
@@ -15,6 +15,7 @@ Slite 作为轻量容器镜像发布于 GitHub Container Registry（GHCR），�
 git clone https://github.com/miantiao-me/Slite.git
 cd Slite
 cp .env.example .env
+# 编辑 .env，设置 SLITE_SITE_TOKEN
 docker compose up -d
 ```
 
@@ -26,6 +27,19 @@ docker compose up -d
 docker compose up -d --build
 docker compose logs -f
 ```
+
+启动后，在仪表盘创建第一条短链接并打开验证。SQLite 会在启动时自动应用迁移。
+
+## 从源码运行
+
+本地开发需要 Node.js 24 或更高版本和 pnpm 12。配置 `SLITE_SITE_TOKEN` 后，在仓库目录运行：
+
+```sh
+pnpm install
+pnpm dev
+```
+
+开发服务监听 `5483` 端口，默认把数据写入 `./data`。
 
 ## 2. 持久化存储与权限
 
@@ -93,4 +107,4 @@ docker build --build-arg DBIP_VERSION=2026-09 -t slite:local .
 - **数据卷保留：** 日常运维或升级时切勿执行 `docker compose down -v`，该命令会彻底删除具名数据卷。
 - **自动备份：** 自动短链接备份默认在服务进程启动后每 24 小时运行一次，并保留最近 30 份快照。在 `.env` 中设置 `SLITE_DISABLE_AUTO_BACKUP=true` 可停用该定时任务。
 
-版本升级说明见[升级 Slite](/zh-CN/deployment/upgrading)。
+更多说明见[升级 Slite](/zh-CN/deployment/upgrading)、[导入、导出与备份](/zh-CN/features/data)和[存储与运行架构](/zh-CN/guide/architecture)。

@@ -1,6 +1,6 @@
 ---
-title: Import and Export
-description: Transfer short links between compatible instances using paginated JSON, preserving expired links and protected passwords.
+title: Import, Export & Backups
+description: Transfer short links with JSON, save local snapshots, and back up or restore a complete Slite instance.
 ---
 
 Use the authenticated `/api/link/export` and `/api/link/import` REST APIs (or **Dashboard → Migrate**) to transfer short links between compatible Slite and Sink instances.
@@ -11,7 +11,7 @@ Requests must include your site token:
 Authorization: Bearer YOUR_SITE_TOKEN
 ```
 
-## Export
+## Export links (JSON)
 
 The export API streams records from SQLite in paginated JSON chunks:
 
@@ -21,13 +21,13 @@ The export API streams records from SQLite in paginated JSON chunks:
 
 Retain all exported JSON pages when backing up or transferring link catalogs.
 
-## Import
+## Import links (JSON)
 
 The import API ingests JSON link objects in batches up to `SLITE_IMPORT_REQUEST_LIMIT` (default `100` records per request).
 
 In the dashboard, `SLITE_IMPORT_BATCH_LIMIT` (default `50`) controls client-side import chunking, sending at most half that limit (default `25` records) per request.
 
-- **Format verification:** Slite verifies the batch payload schema before persisting records, returning individual item statuses (`success`, `skip`, or `fail`).
+- **Format verification:** Slite verifies the batch payload schema before persisting records, returning individual item statuses (`success`, `skipped`, or `failed`).
 - **Conflict handling:** Existing active short codes are skipped rather than overwritten.
 - **Expired links:** Links whose expiration timestamps have already passed are accepted to preserve historical records.
 - **Case conventions:** Imported custom short codes conform to the receiving instance's `SLITE_CASE_SENSITIVE` configuration.
@@ -64,8 +64,70 @@ When migrating to a new server or moving links from an existing deployment:
 3. Transfer uploaded preview images and favicons from `files/images` to the new host.
 4. Keep the original instance online until you have verified routing and redirects on the new host.
 
-<Callout type="info" title="Import is not a full-system restore">
+<Callout type="info" title="Back up analytics and uploaded images">
   Link exports do not include DuckDB visit analytics, process-local in-memory caches, or uploaded image binaries.
 
-  The in-memory link cache rebuilds automatically and requires no restoration. For a complete system-level backup of all links, analytics, and assets, perform a [stopped-instance `/data` backup](/features/backups).
+  The in-memory link cache rebuilds automatically and requires no restoration. For a complete system-level backup of all links, analytics, and assets, perform a [stopped-instance `/data` backup](#stopped-instance-backup).
 </Callout>
+
+## Local backups
+
+### Link JSON snapshots
+
+Application backups are written to `/data/backups` via the unstorage filesystem driver:
+
+- **Contents:** A complete JSON snapshot of all short-link records stored in SQLite, including custom routing rules, creation times, tags, and protected password hashes.
+- **Exclusions:** Snapshots do **not** include DuckDB visit analytics, uploaded images, or the process-local in-memory link cache.
+- **Automation:** Scheduled link backups run every 24 hours after process startup and automatically retain the latest 30 snapshots. Manual backups are never removed by automatic retention.
+- **Disable automation:** Set `SLITE_DISABLE_AUTO_BACKUP=true` in `.env` and recreate the container.
+- **Manual trigger:** Initiate a manual snapshot through the dashboard or by sending `POST /api/backup`.
+
+File naming conventions:
+
+- Automatic snapshots: `backups/links-<timestamp>.json`
+- Manual snapshots: `backups/manual-links-<timestamp>.json`
+
+<Callout type="warn" title="Snapshots contain sensitive credentials">
+  Because snapshots contain protected password hashes and unlisted destination URLs, restrict read permissions on `/data/backups` and treat snapshot files as confidential.
+</Callout>
+
+To restore links from a JSON snapshot, submit the records through the [Import API](#import-links-json).
+
+### Stopped-instance backup
+
+To preserve everything — authoritative links, DuckDB analytics history, uploaded images, and application state — take a complete cold backup of the mounted `/data` directory.
+
+1. **Stop the container:**
+   ```sh
+   docker compose stop
+   ```
+   *Do not copy database files while Slite is running; active writes can result in corrupted SQLite or DuckDB files.*
+2. **Archive the `/data` directory:**
+   Copy or archive the entire mounted volume directory from the host:
+   - `slite.sqlite` (authoritative link store)
+   - `analytics.duckdb` (visit analytics database)
+   - `files/images` (uploaded preview images and favicons)
+   - `backups` (link JSON snapshots)
+3. **Save environment configuration:**
+   Securely back up `.env` and record your current Docker image tag or Git commit hash.
+4. **Restart the container:**
+   ```sh
+   docker compose start
+   ```
+
+Store backup archives off-site or on an independent disk volume.
+
+### Restore a stopped-instance backup
+
+To restore a Slite instance to a previous state:
+
+1. Stop the running container (`docker compose stop`).
+2. Replace the contents of the mounted `/data` volume with your saved backup archive.
+3. Ensure user UID `5483` has read and write permissions across the restored directory:
+   ```sh
+   sudo chown -R 5483:5483 /path/to/data
+   ```
+4. Start the container matching the original application version (`docker compose up -d`).
+5. Open `/dashboard` and verify logins, short-link redirects, analytics charts, and images.
+
+The in-memory link cache lives purely in process memory; it repopulates from SQLite on demand and requires no manual restore steps.

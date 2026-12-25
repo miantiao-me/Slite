@@ -1,0 +1,133 @@
+---
+title: 导入、导出与备份
+description: 使用 JSON 在实例间迁移短链接，保存本地快照，并备份和恢复整个 Slite 实例。
+---
+
+通过携带认证信息的 `/api/link/export` 与 `/api/link/import` 接口（或**仪表盘 → 迁移**），可在兼容的 Slite 与 Sink 实例之间高效迁移短链接。
+
+API 请求必须携带你的站点令牌：
+
+```http
+Authorization: Bearer YOUR_SITE_TOKEN
+```
+
+## 导出短链接（JSON）
+
+导出接口以 JSON 分页形式从权威 SQLite 数据库提取记录：
+
+- 持续使用响应中返回的 `cursor` 请求下一页，直至 `list_complete` 为 `true`。
+- 每条记录包含完整的路由分流规则、创建时间、标签、备注、社交预览元数据以及**受保护的密码哈希**（绝不会暴露明文密码）。
+- 导出接口使用固定的每页 `50` 条记录。
+
+迁移或归档时请妥善保留所有导出的 JSON 分页文件。
+
+## 导入短链接（JSON）
+
+导入接口支持分批提交 JSON 记录，单次 API 请求上限由 `SLITE_IMPORT_REQUEST_LIMIT` 决定（默认为 `100` 条）。
+
+在前端仪表盘中，`SLITE_IMPORT_BATCH_LIMIT`（默认 `50`）用于控制客户端导入分批大小，单次请求最多携带该值的一半（默认 `25` 条）。
+
+- **格式校验：** Slite 在持久化前会严格校验批量数据的 Schema 格式，并按条目返回处理结果（`success`、`skipped` 或 `failed`）。
+- **冲突处理：** 遇到已存在的活跃短链码时自动跳过，不覆盖现有数据。
+- **过期记录：** 允许导入已过期的短链接，以便完整保留历史归档。
+- **大小写规范：** 导入的自定义短链码遵循目标实例的 `SLITE_CASE_SENSITIVE` 大小写规则。
+- **受保护密码：** 从兼容的 Slite 或 Sink 导出的受保护密码哈希可直接导入生效，无需知晓原始明文。仪表盘界面中脱敏展示的占位符不是合法密码，会被校验拒绝。
+
+### 极简 JSON 格式（从其他短链服务迁移）
+
+Slite 同时支持完整导出包裹结构（`{ "links": [...] }`，`version` 可省略）或纯链接对象数组。每条记录仅需包含 **`url`** 与 **`slug`** 两个必填字段——`id`、`createdAt`、`updatedAt` 及其他字段均为可选，缺失时会自动补全：
+
+```json
+[
+  { "url": "https://example.com/docs", "slug": "docs" },
+  {
+    "url": "https://example.com/launch",
+    "slug": "launch",
+    "comment": "产品发布活动",
+    "tags": ["marketing", "2026"]
+  }
+]
+```
+
+每条记录常用的可选字段：`domain`、`comment`、`tags`（字符串数组，最多 10 项）、`title`、`description`、`favicon`、`expiration`（Unix 秒）、`createdAt`（Unix 秒）、`updatedAt`（Unix 秒）、`cloaking`、`redirectWithQuery`、`disableOg`、`unsafe`、`apple`、`google`、`geo`。
+
+若需从 Shlink、Bitly、YOURLS 或任意 CSV/JSON 导出迁移，可将导出内容交给 AI 助手并使用如下提示词转换：
+
+> 将这份导出数据转换为可供 Slite 导入的 JSON 数组。仅输出合法 JSON：数组中的每个对象必须包含 `url`（合法 http/https URL）和 `slug`（仅含小写字母、数字和单个连字符，匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*$`）。将可选备注或标题映射为 `comment` 或 `title`，将标签拆分为小写字符串数组 `tags`（最多 10 个），并将时间戳转换为 Unix 秒填入 `createdAt` / `expiration`。省略所有空字段。
+
+## 迁移已有实例
+
+跨服务器迁移或从旧实例迁入短链接时：
+
+1. 从原实例分页导出全部短链接 JSON 文件。
+2. 通过导入接口或仪表盘将 JSON 文件分批导入新 Slite 实例。
+3. 将原实例 `files/images` 目录下的图片与图标文件手动复制到新服务器对应位置。
+4. 在新实例充分验证重定向与密码访问正常之前，请保持原实例正常运行。
+
+<Callout type="info" title="备份访问数据与图片">
+  短链接导出数据不包含 DuckDB 访问分析日志、进程内内存缓存以及上传的图片二进制文件。
+
+  进程内短链接内存缓存会在访问时自动从 SQLite 回填，无需恢复。若需获取包含短链接、分析数据与图片在内的完整系统镜像，请执行[停机冷备份 `/data`](#停机全量备份)。
+</Callout>
+
+## 本地备份
+
+### 短链接 JSON 快照
+
+应用级短链接备份通过 unstorage 文件系统驱动保存在 `/data/backups` 目录下：
+
+- **备份内容：** SQLite 中保存的全部短链接记录的完整 JSON 快照，包括自定义分流规则、创建时间、标签和受保护的密码哈希。
+- **排除内容：** 快照**不包含** DuckDB 访问分析历史、上传的图片文件以及进程内的短链接内存缓存。
+- **自动备份：** 计划任务默认在服务进程启动后每 24 小时自动执行一次，并自动保留最新的 30 份快照文件。手动触发的备份不受自动清理影响。
+- **关闭自动备份：** 在 `.env` 中设置 `SLITE_DISABLE_AUTO_BACKUP=true` 并重新创建容器。
+- **手动触发：** 可在后台仪表盘中点击备份，或向服务端发送 `POST /api/backup` 请求。
+
+文件命名规则：
+
+- 自动备份：`backups/links-<timestamp>.json`
+- 手动备份：`backups/manual-links-<timestamp>.json`
+
+<Callout type="warn" title="快照属于机密数据">
+  快照文件中包含受保护的访问密码哈希与未公开的目标 URL 地址，请严格限制对 `/data/backups` 目录的访问权限，将备份文件视同敏感机密妥善保管。
+</Callout>
+
+如需从快照还原短链接，请通过[导入 API](#导入短链接json) 分批提交记录。
+
+### 停机全量备份
+
+如需完整保留所有数据（包括权威短链接、DuckDB 访问分析历史、上传图片与备份文件），必须在容器停止状态下对宿主机挂载的 `/data` 目录进行冷备份。
+
+1. **停止运行容器：**
+   ```sh
+   docker compose stop
+   ```
+   *切勿在 Slite 运行时直接拷贝数据库文件，运行中的文件拷贝极易产生损坏的 SQLite 或 DuckDB 文件。*
+2. **打包 `/data` 目录：**
+   从宿主机完整复制或打包挂载的数据卷目录：
+   - `slite.sqlite`（权威短链接与状态数据库）
+   - `analytics.duckdb`（访问分析数据库）
+   - `files/images`（上传的预览图片与网站图标）
+   - `backups`（短链接 JSON 快照）
+3. **备份配置文件：**
+   妥善保存当前的 `.env` 配置文件，并记录运行的 Docker 镜像标签或 Git 提交哈希。
+4. **重启容器：**
+   ```sh
+   docker compose start
+   ```
+
+请将打包好的备份归档另存至异地或独立的存储磁盘上。
+
+### 从全量备份恢复
+
+将 Slite 实例还原至历史状态的流程如下：
+
+1. 停止当前运行的容器（`docker compose stop`）。
+2. 将备份归档中的全部内容解压还原到挂载的数据卷目录中。
+3. 确保容器运行用户 UID `5483` 对还原后的目录具有读写权限：
+   ```sh
+   sudo chown -R 5483:5483 /path/to/data
+   ```
+4. 启动与原版本匹配的容器（`docker compose up -d`）。
+5. 登录 `/dashboard`，验证登录鉴权、短链接重定向、访问分析报表以及图片渲染是否均恢复正常。
+
+短链接内存缓存纯粹存在于进程内存中，启动后会自动按需从 SQLite 回填，无需任何手动恢复操作。

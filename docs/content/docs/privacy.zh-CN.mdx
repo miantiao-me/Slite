@@ -1,0 +1,22 @@
+---
+title: 隐私
+description: 了解 Slite 保存哪些信息，以及实例运维人员如何管理数据。
+---
+
+Slite 运行在实例运维人员管理的基础设施上。运维人员负责管理访问权限、保存的数据及其保留期限。
+
+## 短链接与访问分析
+
+Slite 将短链接配置保存到 SQLite，将上传的图片保存到实例的文件系统，并将访问分析保存到 DuckDB。访问记录可以包含时间、IP 地址、来源站点、浏览器和设备信息、UTM 来源和活动，以及启用 GeoIP 时查询到的大致位置。[访问分析与近实时视图](/zh-CN/features/analytics)
+
+## 仪表盘与可选服务
+
+使用站点令牌登录时，仪表盘会把令牌保存在浏览器中，并在请求 Slite 实例时用于身份验证。退出登录会清除浏览器中保存的令牌。若启用 JWT 网关登录，身份服务由实例运维人员配置。[JWT 网关认证](/zh-CN/configuration/jwt-auth)
+
+实例运维人员可以启用向指定服务发送数据的集成。AI 建议会把目标 URL 发给所选提供商，点击 Webhook 会把部分访问记录发给配置的接收端点，可选的安全检查会通过配置的 DNS 服务查询目标域名。[可选 AI](/zh-CN/features/ai) · [点击 Webhook](/zh-CN/configuration/webhooks) · [链接安全](/zh-CN/features/links)
+
+## 数据保留与隐私请求
+
+实例运维人员可设置 `SLITE_ANALYTICS_RETENTION` 自动清理旧访问记录。导出文件和备份独立保存，遵循实例的备份策略。如需查询或删除实例保存的数据，请联系该实例的运维人员。[配置参考](/zh-CN/configuration) · [导入、导出与备份](/zh-CN/features/data)
+
+关于 Slite 软件的隐私问题，可通过 [GitHub Issues](https://github.com/miantiao-me/Slite/issues) 反馈。请勿在公开报告中附带站点令牌或私有链接。
