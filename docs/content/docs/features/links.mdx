@@ -114,6 +114,8 @@ Each hop resolves and pins public addresses, with a limit of five redirects.
 
 ## Server-side health check
 
+Destinations blocked by the public network policy appear under **Skipped** and are excluded from abnormal results and exports.
+
 The **Dashboard → Check** tool (and the `/api/link/check` endpoint) probes target URLs directly from the Slite server (up to 10 URLs per batch, with timeouts between 1 and 30 seconds).
 
 Requests to loopback addresses (`127.0.0.1`, `localhost`), private subnets (`10.0.0.0/8`, `192.168.0.0/16`, `172.16.0.0/12`), and link-local ranges are blocked to prevent SSRF vulnerabilities.

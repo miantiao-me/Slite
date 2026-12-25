@@ -4,7 +4,7 @@ import { getHeader } from 'nitro/h3'
 import type { LinkCheckRequest, LinkCheckResponse, LinkCheckResult } from '#shared/types/link-check'
 import { toErrorMessage } from '#shared/utils/error'
 
-import { listLinks } from './link-store'
+import { listLinks } from '../services/link-store'
 import { OutboundUrlError, requestPublicUrl } from './outbound-url'
 
 const SAFE_FORWARDED_HEADERS = ['accept-language', 'user-agent'] as const
@@ -28,16 +28,15 @@ async function checkLink(
 ): Promise<LinkCheckResult> {
   const startedAt = Date.now()
   const checkedAt = new Date().toISOString()
-  const link = target
 
   try {
-    const { status } = await requestPublicUrl(link.url, {
+    const { status } = await requestPublicUrl(target.url, {
       headers,
       timeoutMs: timeoutSeconds * 1000,
     })
 
     return {
-      ...link,
+      ...target,
       status,
       ok: status < 400,
       duration: Date.now() - startedAt,
@@ -45,10 +44,12 @@ async function checkLink(
     }
   } catch (error) {
     return {
-      ...link,
+      ...target,
       status: 0,
       ok: false,
-      error: error instanceof OutboundUrlError ? BLOCKED_URL_MESSAGE : toErrorMessage(error, 300),
+      ...(error instanceof OutboundUrlError
+        ? { skipped: true, error: BLOCKED_URL_MESSAGE }
+        : { error: toErrorMessage(error, 300) }),
       duration: Date.now() - startedAt,
       checkedAt,
     }

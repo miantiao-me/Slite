@@ -7,13 +7,17 @@ import type { Link } from '#shared/schemas/link'
 
 import { getRuntimeConfig } from '../config/runtime'
 import { AnalyticsUnavailableError } from '../database/analytics'
+import {
+  type AccessLogResult,
+  collectAccessLog,
+  writeAccessLog,
+} from '../services/analytics/access-log'
 import { lookupGeo } from '../services/geo'
 import { proxyLinkRequest } from '../services/link-proxy'
-import { type AccessLogResult, collectAccessLog, writeAccessLog } from '../utils/access-log'
+import { getLink } from '../services/link-store'
 import { requestClientIp } from '../utils/client-ip'
 import { selectGeoRedirectUrl } from '../utils/geo-redirect'
 import { verifyLinkPassword } from '../utils/link-password'
-import { getLink } from '../utils/link-store'
 import { requestDomain, requestOrigin } from '../utils/origin'
 import { type RedirectLocale, resolveRedirectLocale } from '../utils/redirect-i18n'
 import {

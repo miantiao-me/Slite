@@ -27,8 +27,8 @@ vi.mock('nitro/h3', async (importOriginal) => {
 })
 vi.mock('../../server/services/geo', () => ({ lookupGeo: mocks.lookupGeo }))
 vi.mock('../../server/utils/client-ip', () => ({ requestClientIp: mocks.requestClientIp }))
-vi.mock('../../server/utils/link-store', () => ({ getLink: mocks.getLink }))
-vi.mock('../../server/utils/access-log', () => ({
+vi.mock('../../server/services/link-store', () => ({ getLink: mocks.getLink }))
+vi.mock('../../server/services/analytics/access-log', () => ({
   collectAccessLog: mocks.collectAccessLog,
   writeAccessLog: mocks.writeAccessLog,
 }))

@@ -22,3 +22,6 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - react-i18next@18.0.4
   - fumadocs-mdx@16.1.6
+  - fumadocs-core@17.0.3
+  - fumadocs-ui@17.0.3
+  - i18next@27.2.16

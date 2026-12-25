@@ -4,8 +4,8 @@ import { z } from 'zod'
 
 import { SetLinkOwnerSchema } from '#shared/schemas/link'
 
+import { normalizeSlug, setLinkOwner } from '../../services/link-store'
 import { assertLinkWritesAllowed } from '../../utils/link-processing'
-import { normalizeSlug, setLinkOwner } from '../../utils/link-store'
 import { isAdmin } from '../../utils/ownership'
 import { parseValidatedBody } from '../../utils/validation'
 

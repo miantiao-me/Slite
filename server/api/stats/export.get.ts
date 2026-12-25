@@ -1,11 +1,11 @@
 import { defineHandler, defineRouteMeta } from 'nitro'
-import { createError, getRouterParam, getValidatedQuery, setResponseHeader } from 'nitro/h3'
+import { getValidatedQuery, setResponseHeader } from 'nitro/h3'
 
 import { generateCsv } from '#shared/utils/csv'
 import { createExportFilename } from '#shared/utils/export-file'
 
-import { buildAccessExportQuery, StatsExportQuerySchema } from '../../utils/analytics-queries'
-import { useAnalytics } from '../../utils/analytics-sql'
+import { buildAccessExportQuery, StatsExportQuerySchema } from '../../services/analytics/queries'
+import { useAnalytics } from '../../services/analytics/sql'
 
 defineRouteMeta({
   openAPI: {
@@ -32,10 +32,6 @@ function toCsv(rows: AccessExportRow[]): string {
 }
 
 export default defineHandler(async (event) => {
-  if (getRouterParam(event, 'action') !== 'export') {
-    throw createError({ status: 404, statusText: 'Not Found' })
-  }
-
   const query = await getValidatedQuery(event, StatsExportQuerySchema.parse)
   const result = (await useAnalytics(event, buildAccessExportQuery(query, event))) as {
     data?: AccessExportRow[]

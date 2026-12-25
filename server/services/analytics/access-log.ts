@@ -18,11 +18,11 @@ import { parseURL } from 'ufo'
 
 import { UTM_MAX_LENGTH } from '#shared/schemas/analytics'
 
-import { getRuntimeConfig } from '../config/runtime'
-import { runAnalytics } from '../database/analytics'
-import { lookupGeo } from '../services/geo'
-import { requestClientIp } from './client-ip'
-import { requestDomain } from './origin'
+import { getRuntimeConfig } from '../../config/runtime'
+import { runAnalytics } from '../../database/analytics'
+import { requestClientIp } from '../../utils/client-ip'
+import { requestDomain } from '../../utils/origin'
+import { lookupGeo } from '../geo'
 
 function toBlobNumber(blob: string) {
   return +blob.replace(/\D/g, '')
@@ -85,7 +85,7 @@ export interface AccessLogResult {
 export const logsMap = Object.fromEntries([
   ...Object.entries(blobsMap).map(([k, v]) => [v, k]),
   ...Object.entries(doublesMap).map(([k, v]) => [v, k]),
-]) as LogsMap
+]) as Record<LogsKey, string>
 
 export function logs2blobs(logs: LogsMap) {
   return (Object.keys(blobsMap) as BlobsKey[])

@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   drainWebhookDeliveries: vi.fn(async () => {}),
 }))
 
-vi.mock('../../server/utils/link-store', () => ({
+vi.mock('../../server/services/link-store', () => ({
   snapshotAllAuthoritativeLinks: mocks.snapshot,
   deleteExpiredLinks: mocks.cleanup,
 }))

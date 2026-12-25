@@ -3,7 +3,7 @@ import { DummyDriver, Kysely, MysqlAdapter, MysqlIntrospector, MysqlQueryCompile
 import type { H3Event } from 'nitro/h3'
 import { createError } from 'nitro/h3'
 
-import { AnalyticsUnavailableError, queryAnalytics } from '../database/analytics'
+import { AnalyticsUnavailableError, queryAnalytics } from '../../database/analytics'
 
 export interface AnalyticsRow {
   index1: string

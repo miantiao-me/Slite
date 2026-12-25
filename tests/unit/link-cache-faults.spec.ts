@@ -65,7 +65,7 @@ describe('link cache failures fall back to real SQLite', () => {
       vi.stubEnv('SLITE_PREVIEW_MODE', 'false')
       const database = await import('../../server/database/sqlite')
       const caching = await import('../../server/services/link-store/cache')
-      const store = await import('../../server/utils/link-store')
+      const store = await import('../../server/services/link-store')
       const event = { context: { authMethod: 'site-token', userID: 'root' } } as unknown as H3Event
       const link: Link = {
         id: 'fault-id',

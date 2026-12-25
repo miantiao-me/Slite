@@ -6,11 +6,11 @@ import { z } from 'zod'
 import type { FilterQuery, Query } from '#shared/schemas/query'
 import { FilterQuerySchema, QuerySchema } from '#shared/schemas/query'
 
+import { getSafeTimezone } from '../../utils/time'
 import type { BlobsMap, DoublesMap } from './access-log'
 import { blobsMap, doublesMap, logsMap } from './access-log'
-import { createAnalyticsQuery } from './analytics-sql'
-import { buildAnalyticsFilter, buildAnalyticsOwnerFilter } from './query-filter'
-import { getSafeTimezone } from './time'
+import { buildAnalyticsFilter, buildAnalyticsOwnerFilter } from './filters'
+import { createAnalyticsQuery } from './sql'
 
 type MetricType = BlobsMap[keyof BlobsMap] | DoublesMap[keyof DoublesMap]
 
@@ -34,8 +34,18 @@ export const ViewsQuerySchema = FilterQuerySchema.extend({
   clientTimezone: ClientTimezoneSchema,
 })
 
+const MetricTypeSchema = z.enum(validMetricTypes)
+
 export const MetricsQuerySchema = QuerySchema.extend({
-  type: z.enum(validMetricTypes).describe('The access-log dimension to group by.'),
+  type: MetricTypeSchema.describe('The access-log dimension to group by.'),
+})
+
+export const BatchMetricsQuerySchema = QuerySchema.extend({
+  types: z
+    .string()
+    .max(128)
+    .transform((types) => types.split(','))
+    .pipe(z.array(MetricTypeSchema).min(1).max(5)),
 })
 
 export const HeatmapQuerySchema = FilterQuerySchema.extend({
@@ -95,14 +105,31 @@ export function buildViewsQuery(query: ViewsQuery, event: H3Event) {
     .orderBy('time')
 }
 
-export function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
-  const metricColumn = logsMap[query.type] as string
-
-  return filteredQuery(query, event)
-    .select([sql.ref(metricColumn).as('name'), sql<number>`COUNT(*)`.as('count')])
+function selectMetrics(
+  statement: ReturnType<typeof filteredQuery>,
+  type: MetricType,
+  limit: number,
+) {
+  return statement
+    .select([sql.ref(logsMap[type]!).as('name'), sql<number>`COUNT(*)`.as('count')])
     .groupBy('name')
     .orderBy('count', 'desc')
-    .limit(sql.lit(query.limit))
+    .limit(sql.lit(limit))
+}
+
+export function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
+  return selectMetrics(filteredQuery(query, event), query.type, query.limit)
+}
+
+export function buildBatchMetricsQueries(
+  query: z.infer<typeof BatchMetricsQuerySchema>,
+  event: H3Event,
+) {
+  const statement = filteredQuery(query, event)
+  return Array.from(
+    new Set(query.types),
+    (type) => [type, selectMetrics(statement, type, query.limit)] as const,
+  )
 }
 
 export function buildHeatmapQuery(query: HeatmapQuery, event: H3Event) {

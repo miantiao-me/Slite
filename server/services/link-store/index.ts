@@ -2,10 +2,11 @@ import type { H3Event } from 'nitro/h3'
 
 import type { Link } from '#shared/schemas/link'
 
-import { getRuntimeConfig } from '../config/runtime'
-import { getCachedLink, invalidateCachedLink, putCachedLink } from '../services/link-store/cache'
-import { sqliteDeleteExpiredLinks } from '../services/link-store/cleanup'
-import type { ExpectedLinkVersion } from '../services/link-store/sqlite'
+import { getRuntimeConfig } from '../../config/runtime'
+import { requestOrigin, requestProtocol } from '../../utils/origin'
+import { getCachedLink, invalidateCachedLink, putCachedLink } from './cache'
+import { sqliteDeleteExpiredLinks } from './cleanup'
+import type { ExpectedLinkVersion } from './sqlite'
 import {
   sqliteCreateLink,
   sqliteCreateLinks,
@@ -13,8 +14,7 @@ import {
   sqliteGetActiveLink,
   sqliteSetLinkOwner,
   sqliteUpdateLink,
-} from '../services/link-store/sqlite'
-import { requestOrigin, requestProtocol } from './origin'
+} from './sqlite'
 
 export {
   sqliteCountLinks as countLinks,
@@ -26,7 +26,7 @@ export {
   sqliteListTags as listTags,
   sqliteSearchLinks as searchLinks,
   sqliteSnapshotAllLinks as snapshotAllAuthoritativeLinks,
-} from '../services/link-store/sqlite'
+} from './sqlite'
 
 export function deleteExpiredLinks(cutoff: number): number {
   let deleted = 0

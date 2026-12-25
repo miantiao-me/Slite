@@ -4,11 +4,9 @@ import { createError, readFormData } from 'nitro/h3'
 import { nanoid, SlugSchema } from '#shared/schemas/link'
 import { IMAGE_UPLOAD_KINDS, isIconType, isImageUploadKind } from '#shared/utils/image'
 
+import { getLinkOwner, normalizeSlug } from '../../services/link-store'
 import { writeStoredFile } from '../../utils/files'
-import { getLinkOwner, normalizeSlug } from '../../utils/link-store'
 import { canAccessLink, isAdmin } from '../../utils/ownership'
-
-const slugValidator = SlugSchema
 
 defineRouteMeta({
   openAPI: {
@@ -35,19 +33,19 @@ defineRouteMeta({
 
 export default defineHandler(async (event) => {
   const formData = await readFormData(event)
-  const file = formData.get('file') as File | null
-  const slug = formData.get('slug') as string | null
+  const file = formData.get('file')
+  const slug = formData.get('slug')
   const kind = formData.get('kind') ?? 'image'
 
   if (!(file instanceof File)) {
     throw createError({ status: 400, statusText: 'File is required' })
   }
 
-  if (!slug) {
+  if (typeof slug !== 'string' || !slug) {
     throw createError({ status: 400, statusText: 'Slug is required' })
   }
 
-  const slugResult = slugValidator.safeParse(slug)
+  const slugResult = SlugSchema.safeParse(slug)
   if (!slugResult.success) {
     throw createError({ status: 400, statusText: 'Invalid slug format' })
   }

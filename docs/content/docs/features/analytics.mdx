@@ -54,6 +54,8 @@ Geographic breakdowns depend on the local GeoIP database:
 
 For database resolution precedence, see [GeoIP database](/deployment/docker#geoip-database).
 
+Send several dimensions in one request with `/api/stats/metrics/batch?types=country,browser`. The response maps each dimension to its own rows.
+
 ## Near-realtime interactive globe
 
 The realtime dashboard renders an interactive 3D/2D globe (`GlobeChart`) with live city pulses and a scrolling log of active access events.

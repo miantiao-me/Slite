@@ -1,8 +1,8 @@
 import { defineHandler, defineRouteMeta } from 'nitro'
 import { getValidatedQuery } from 'nitro/h3'
 
-import { buildHeatmapQuery, HeatmapQuerySchema } from '../../utils/analytics-queries'
-import { useAnalytics } from '../../utils/analytics-sql'
+import { buildHeatmapQuery, HeatmapQuerySchema } from '../../services/analytics/queries'
+import { useAnalytics } from '../../services/analytics/sql'
 
 defineRouteMeta({
   openAPI: {

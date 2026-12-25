@@ -6,11 +6,11 @@ import { createError } from 'nitro/h3'
 
 import type { FilterQuery } from '#shared/schemas/query'
 
-import { links } from '../database/schema'
-import { getDatabase } from '../database/sqlite'
+import { links } from '../../database/schema'
+import { getDatabase } from '../../database/sqlite'
+import { getOwnerScope } from '../../utils/ownership'
 import type { BlobsKey } from './access-log'
 import { blobsMap, logsMap } from './access-log'
-import { getOwnerScope } from './ownership'
 
 function queryValues(value: string, omitEmpty = false): string[] {
   if (

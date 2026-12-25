@@ -2,7 +2,7 @@ import type { H3Event } from 'nitro/h3'
 import { mockEvent } from 'nitro/h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-import { collectAccessLog, writeAccessLog } from '../../server/utils/access-log'
+import { collectAccessLog, writeAccessLog } from '../../server/services/analytics/access-log'
 
 const mocks = vi.hoisted(() => ({
   lookupGeo: vi.fn(),

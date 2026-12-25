@@ -18,11 +18,8 @@ export type {
   LinkUpdateType,
 } from '#shared/types/link'
 export type {
-  AreaData,
   CounterData,
-  GeoJSONData,
   HeatmapDataPoint,
-  LocationData,
   MetricItem,
   ViewDataPoint,
 } from '#shared/types/metrics'

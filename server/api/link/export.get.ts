@@ -4,8 +4,8 @@ import { z } from 'zod'
 
 import type { ExportData, Link } from '#shared/schemas/link'
 
+import { listLinks } from '../../services/link-store'
 import { protectLinkPasswordForExport } from '../../utils/link-password'
-import { listLinks } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {

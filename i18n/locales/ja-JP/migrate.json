@@ -1,0 +1,59 @@
+{
+  "migrate": {
+    "access_export": {
+      "title": "アクセスデータのエクスポート",
+      "description": "アクセス統計を CSV ファイルとしてダウンロードします",
+      "date_range": "期間",
+      "slug_label": "スラッグ絞り込み",
+      "slug_description": "空欄の場合はすべてのスラッグを出力します。",
+      "button": "CSV をエクスポート",
+      "exporting": "エクスポート中…",
+      "success": "エクスポートしました",
+      "failed": "エクスポートに失敗しました"
+    },
+    "backup": {
+      "title": "手動バックアップ",
+      "description": "設定済みの R2 バケットへ全リンクを手動バックアップします",
+      "button": "バックアップ開始",
+      "backing_up": "バックアップ中…",
+      "success": "バックアップしました",
+      "failed": "バックアップに失敗しました"
+    },
+    "export": {
+      "title": "リンクをエクスポート",
+      "description": "すべてのリンクを JSON ファイルとしてダウンロードします",
+      "button": "すべてエクスポート",
+      "button_active": "有効のみエクスポート",
+      "button_expired": "期限切れのみエクスポート",
+      "total_links": "リンク総数",
+      "success": "エクスポートしました",
+      "failed": "エクスポートに失敗しました"
+    },
+    "import": {
+      "title": "リンクをインポート",
+      "description": "JSON ファイルをアップロードしてリンクをインポートします",
+      "preview_mode_tip": "プレビューモードではリンクのインポートに対応していません。",
+      "dropzone": "JSON ファイルをここにドロップ、またはクリックして選択",
+      "links_found": "{count} 件のリンクをインポート可能",
+      "button": "インポート開始",
+      "importing": "インポート中…",
+      "import_more": "さらにインポート",
+      "download_success": "インポート成功 {count} 件をダウンロード",
+      "download_skipped": "スキップ {count} 件をダウンロード",
+      "download_failed": "失敗 {count} 件をダウンロード",
+      "result": {
+        "title": "インポート結果",
+        "success": "インポート成功",
+        "skipped": "スキップ（既存）",
+        "failed": "失敗",
+        "success_message": "{count} 件のリンクをインポートしました"
+      },
+      "errors": {
+        "invalid_json": "無効な JSON ファイルです",
+        "invalid_format": "ファイル形式が正しくありません。Slite からエクスポートしたファイルを使用してください。",
+        "parse_error": "ファイルの解析に失敗しました",
+        "batch_failed": "このインポートバッチに失敗しました。"
+      }
+    }
+  }
+}

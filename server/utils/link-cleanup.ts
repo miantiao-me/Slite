@@ -1,4 +1,4 @@
-import { deleteExpiredLinks } from './link-store'
+import { deleteExpiredLinks } from '../services/link-store'
 
 function parseRetentionDays(retentionDays: unknown): number | undefined {
   if (retentionDays === undefined || retentionDays === null || retentionDays === '')

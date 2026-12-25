@@ -4,8 +4,8 @@ import { join } from 'node:path'
 
 import type { Link } from '#shared/schemas/link'
 
+import { snapshotAllAuthoritativeLinks } from '../services/link-store'
 import { storageDirectory, writeStoredFile } from './files'
-import { snapshotAllAuthoritativeLinks } from './link-store'
 
 export interface BackupData {
   version: string

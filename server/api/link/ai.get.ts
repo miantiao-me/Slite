@@ -5,9 +5,9 @@ import { z } from 'zod'
 
 import { APP_CONFIG } from '#shared/config/app'
 
+import { normalizeSlug } from '../../services/link-store'
 import type { AiMessage } from '../../utils/ai'
 import { generateAiText, parseAiResponse, requireAiConfig } from '../../utils/ai'
-import { normalizeSlug } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {

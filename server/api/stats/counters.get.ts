@@ -3,8 +3,8 @@ import { getValidatedQuery } from 'nitro/h3'
 
 import { QuerySchema } from '#shared/schemas/query'
 
-import { buildCountersQuery } from '../../utils/analytics-queries'
-import { useAnalytics } from '../../utils/analytics-sql'
+import { buildCountersQuery } from '../../services/analytics/queries'
+import { useAnalytics } from '../../services/analytics/sql'
 
 defineRouteMeta({
   openAPI: {

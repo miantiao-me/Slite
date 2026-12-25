@@ -9,7 +9,6 @@ import { LinksSearchDialog } from '@/components/dashboard/links/SearchDialog'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { useDashboardLinksRouteState } from '@/hooks/use-dashboard-route-state'
 import { useLinksStore } from '@/stores/useLinksStore'
-import type { DashboardLinkStatus } from '@/types/dashboard-links'
 
 export const Route = createFileRoute('/dashboard/links')({
   ssr: false,
@@ -27,8 +26,7 @@ function LinksPage() {
     <Tabs
       value={status}
       onValueChange={(nextStatus) => {
-        if (nextStatus === 'active' || nextStatus === 'expired')
-          setStatus(nextStatus as DashboardLinkStatus)
+        if (nextStatus === 'active' || nextStatus === 'expired') setStatus(nextStatus)
       }}
     >
       <div className="space-y-6">
@@ -38,11 +36,8 @@ function LinksPage() {
           <LinkEditorModal />
         </DashboardHeaderActions>
 
-        <LinksFilters />
-        <TabsContent value="active">
-          <LinksList />
-        </TabsContent>
-        <TabsContent value="expired">
+        <LinksFilters enabled />
+        <TabsContent value={status}>
           <LinksList />
         </TabsContent>
       </div>

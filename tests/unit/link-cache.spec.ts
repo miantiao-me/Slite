@@ -7,6 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { closeDatabase, initializeDatabase } from '../../server/database/sqlite'
 import {
+  createLink,
+  deleteLink,
+  getLink,
+  listTags,
+  updateLink,
+} from '../../server/services/link-store'
+import {
   type CachedLink,
   closeLinkCache,
   getCachedLink,
@@ -14,13 +21,6 @@ import {
   putCachedLink,
 } from '../../server/services/link-store/cache'
 import * as sqlite from '../../server/services/link-store/sqlite'
-import {
-  createLink,
-  deleteLink,
-  getLink,
-  listTags,
-  updateLink,
-} from '../../server/utils/link-store'
 import { APP_CONFIG } from '../../shared/config/app'
 import type { Link } from '../../shared/schemas/link'
 

@@ -112,6 +112,14 @@ describe('/api/stats/metrics', () => {
         return data.data
       })
       .toEqual([expect.objectContaining({ count: 1 })])
+    const batch = await fetchWithAuth(`/api/stats/metrics/batch?slug=${slug}&types=url,ua,url`)
+    expect(batch.status).toBe(200)
+    expect(await batch.json()).toEqual({
+      data: {
+        url: [{ name: 'https://example.com/metrics', count: 1 }],
+        ua: [{ name: 'Mozilla/5.0', count: 1 }],
+      },
+    })
   })
 
   it('records and filters incoming UTM sources and campaigns end-to-end', async () => {

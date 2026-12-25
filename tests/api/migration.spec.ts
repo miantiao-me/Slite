@@ -81,7 +81,6 @@ describe('v0 flat-migration database upgrade', () => {
   it('starts without missing migrations and backfills all five records', () => {
     expect(v0Server.logs).not.toContain('do not match any local migration')
     const rows = readMigrationRows(v0Server.dataDir)
-    expect(LOCAL_MIGRATIONS).toHaveLength(9)
     expect(rows).toHaveLength(LOCAL_MIGRATIONS.length)
     expect(rows.slice(0, 5).map((row) => row.name)).toEqual([
       '20260711151535_workable_killraven',
@@ -119,6 +118,12 @@ describe('v0 flat-migration database upgrade', () => {
     const redirect = await fetch(`${v0Server.url}/v0-start`, { redirect: 'manual' })
     expect(redirect.status).toBe(301)
     expect(redirect.headers.get('location')).toBe('https://example.com/v0-edited')
+
+    const search = await fetch(`${v0Server.url}/api/link/search?q=v0-edited`, {
+      headers: { Authorization: `Bearer ${v0Server.token}` },
+    })
+    expect(search.status).toBe(200)
+    expect(await search.json()).toEqual([expect.objectContaining({ slug: 'v0-start' })])
   })
 
   it('drops deprecated tables and keeps migration bookkeeping stable across restarts', async () => {

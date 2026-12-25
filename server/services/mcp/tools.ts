@@ -20,6 +20,9 @@ import {
 import { LinkCheckRequestSchema } from '#shared/schemas/link-check'
 import { FilterQuerySchema } from '#shared/schemas/query'
 
+import { checkLinksPage } from '../../utils/link-check'
+import { sanitizeLinkPassword, sanitizeLinksPassword } from '../../utils/link-password'
+import { removeLink, replaceLink, saveNewLink, upsertLink } from '../../utils/link-processing'
 import {
   buildCountersQuery,
   buildHeatmapQuery,
@@ -28,11 +31,8 @@ import {
   HeatmapQuerySchema,
   MetricsQuerySchema,
   ViewsQuerySchema,
-} from '../../utils/analytics-queries'
-import { useAnalytics } from '../../utils/analytics-sql'
-import { checkLinksPage } from '../../utils/link-check'
-import { sanitizeLinkPassword, sanitizeLinksPassword } from '../../utils/link-password'
-import { removeLink, replaceLink, saveNewLink, upsertLink } from '../../utils/link-processing'
+} from '../analytics/queries'
+import { useAnalytics } from '../analytics/sql'
 import {
   countLinks,
   getLinkWithMetadata,
@@ -40,7 +40,7 @@ import {
   listTags,
   normalizeSlug,
   searchLinks,
-} from '../../utils/link-store'
+} from '../link-store'
 
 interface McpToolDefinition {
   name: string

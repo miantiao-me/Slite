@@ -516,6 +516,28 @@ export function sqliteSnapshotAllLinks(): Link[] {
   })
 }
 
+function keywordPattern(keyword: string): string {
+  return `%${keyword.toLowerCase().replace(/[!%_]/g, '!$&')}%`
+}
+
+function indexedKeywordSlugs({ q, slug, url, tag }: LinkFilterOptions) {
+  if (!q || slug || url || tag) return undefined
+  const term = q.toLowerCase()
+  // The trigram tokenizer needs three code points. SQLite LIKE stops at a NUL.
+  if (Array.from(term).length < 3 || term.includes('\0')) return undefined
+
+  const phrase = `"${term.replaceAll('"', '""')}"`
+  const pattern = keywordPattern(q)
+  return sql`(
+    select link_search_keys.slug from link_search
+    join link_search_keys on link_search_keys.id = link_search.rowid
+    where link_search match ${phrase}
+    union all
+    select ${linkTags.linkSlug} from ${tags} cross join ${linkTags}
+    where lower(${tags.name}) like ${pattern} escape '!' and ${linkTags.tagName} = ${tags.name}
+  )`
+}
+
 function linkFilterCondition(
   db: ReturnType<typeof getDatabase>,
   options: LinkFilterOptions,
@@ -539,7 +561,7 @@ function linkFilterCondition(
   }
   if (options.url) conditions.push(eq(links.normalizedUrl, withoutQuery(options.url)))
   if (options.q) {
-    const pattern = `%${options.q.toLowerCase().replace(/[!%_]/g, '!$&')}%`
+    const pattern = keywordPattern(options.q)
     conditions.push(
       or(
         sql`lower(${links.slug}) like ${pattern} escape '!'`,
@@ -558,6 +580,7 @@ export async function sqliteSearchLinks(
   options: SearchLinksOptions,
 ): Promise<LinkSearchItem[]> {
   const db = getDatabase(event)
+  const candidates = indexedKeywordSlugs(options)
   let query = db
     .select({
       slug: links.slug,
@@ -566,7 +589,12 @@ export async function sqliteSearchLinks(
       comment: links.comment,
     })
     .from(links)
-    .where(linkFilterCondition(db, options, event))
+    .where(
+      and(
+        linkFilterCondition(db, options, event),
+        candidates ? inArray(links.slug, candidates) : undefined,
+      ),
+    )
     .orderBy(asc(links.slug))
     .$dynamic()
   if (options.limit) query = query.limit(options.limit)

@@ -1,3 +1,10 @@
+import {
+  DEFAULT_MAX_URL_LENGTH,
+  DEFAULT_SLUG_LENGTH,
+  SLUG_PATTERN,
+  RESERVED_SLUGS,
+} from './link-defaults'
+export { DEFAULT_MAX_URL_LENGTH, DEFAULT_SLUG_LENGTH }
 export const APP_CONFIG = {
   title: 'Slite',
   documentation: 'https://docs.slite.cool',
@@ -8,13 +15,11 @@ export const APP_CONFIG = {
   description: 'A Simple, Self-Hosted Link Shortener with Analytics.',
   image: 'https://slite.cool/banner.png',
   previewTTL: 300, // 5 minutes
-  slugRegex: /^[a-z0-9]+(?:-[a-z0-9]+)*$/i,
-  reserveSlug: ['dashboard'] as const,
+  slugRegex: SLUG_PATTERN,
+  reserveSlug: RESERVED_SLUGS,
 } as const
 
-export const DEFAULT_SLUG_LENGTH = 6
 export const DEFAULT_IMPORT_BATCH_LIMIT = 50
-export const DEFAULT_MAX_URL_LENGTH = 16_384
 export const MIN_CONFIGURED_URL_LENGTH = 256
 // Leaves room under a typical reverse proxy header-size limit after URL encoding.
 export const MAX_CONFIGURED_URL_LENGTH = 24_000

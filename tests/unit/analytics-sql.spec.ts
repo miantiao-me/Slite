@@ -1,12 +1,12 @@
 import { sql } from 'kysely'
 import { describe, expect, it, vi } from 'vite-plus/test'
 
-import { compileAnalyticsQuery, createAnalyticsQuery } from '../../server/utils/analytics-sql'
-import { buildAnalyticsFilter } from '../../server/utils/query-filter'
+import { buildAnalyticsFilter } from '../../server/services/analytics/filters'
+import { compileAnalyticsQuery, createAnalyticsQuery } from '../../server/services/analytics/sql'
 import type { Query } from '../../shared/schemas/query'
 
 vi.mock('../../server/database/analytics', () => ({ queryAnalytics: vi.fn() }))
-vi.mock('../../server/utils/access-log', () => ({
+vi.mock('../../server/services/analytics/access-log', () => ({
   blobsMap: { blob1: 'slug', blob2: 'url', blob4: 'ip', blob5: 'referer', blob6: 'country' },
 }))
 
