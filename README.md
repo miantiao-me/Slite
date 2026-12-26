@@ -36,10 +36,22 @@
 
 ## 📱 Clients & Integrations
 
-- **Web Dashboard** — Manage links, review analytics, watch the realtime globe, check destinations, and back up links.
-- **Sink Mobile App (iOS & Android)** — Connect to a Slite instance with its URL and site token. [App Guide](https://github.com/miantiao-me/Sink/tree/master/app) · [App Store](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
-- **Sink Browser Extension (Chrome, Edge, Arc & Firefox)** — Connect to Slite to shorten the active tab or browse links from the side panel. [Extension Guide](https://github.com/miantiao-me/Sink/tree/master/extension)
-- **Community Ecosystem** — [Raycast-Sink](https://github.com/foru17/raycast-sink) · [Apple Shortcuts](https://s.search1api.com/sink001) · [Sink Tool](https://github.com/zhuzhuyule/sink-extension) · [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
+Use your self-hosted Slite instance from anywhere. The official Sink clients connect with the instance URL and site token.
+
+### Official
+
+Join [sink-android-testers](https://groups.google.com/g/sink-android-testers) before installing the Android app.
+
+| <a href="https://sink.cool/ios"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.iconify.design/devicon/apple.svg?height=40&color=%23ffffff" /><img alt="iOS" src="https://api.iconify.design/devicon/apple.svg?height=40" height="40" /></picture></a> | <a href="https://sink.cool/android"><img alt="Android" src="https://api.iconify.design/devicon/android.svg?height=40" height="40" /></a> | <a href="https://sink.cool/chrome"><img alt="Chrome, Edge, Arc & Firefox" src="https://api.iconify.design/devicon/chrome.svg?height=40" height="40" /></a> |
+| :---: | :---: | :---: |
+| [App Store](https://sink.cool/ios) | [Google Play](https://sink.cool/android) | [Chrome Web Store](https://sink.cool/chrome) |
+
+### Community
+
+- [Raycast-Sink](https://github.com/foru17/raycast-sink) — Raycast extension
+- [Apple Shortcuts](https://s.search1api.com/sink001) — Apple Shortcuts
+- [Sink Tool](https://github.com/zhuzhuyule/sink-extension) — Browser extension
+- [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih) — Chrome extension
 
 ## 🪧 Live Demo
 
