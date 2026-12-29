@@ -10,6 +10,7 @@ const links = Array.from({ length: 12 }, (_, index) => ({
   createdAt: 1780000000,
   updatedAt: 1780000000,
 }))
+Object.assign(links[0], { password: '•••ret', expiration: 2_000_000_000 })
 
 localStorage.setItem('SliteSiteToken', 'test-layout')
 document.cookie = 'slite_i18n_redirected=zh-CN; path=/'
@@ -18,6 +19,8 @@ const originalFetch = window.fetch.bind(window)
 window.fetch = async (input, ...args) => {
   const { pathname: path, searchParams } = new URL(input.url || input, location.href)
   if (!path.startsWith('/api/')) return originalFetch(input, ...args)
+  if (path === '/api/config')
+    return Response.json({ caseSensitive: location.search.includes('caseSensitive=true') })
   if (path === '/api/verify') return Response.json({ isAdmin: true, authMethod: 'site-token' })
   if (path === '/api/link/migration/status') return Response.json({ completed: true })
   if (path === '/api/link/tags') return Response.json([])
@@ -37,6 +40,10 @@ window.fetch = async (input, ...args) => {
       })),
       list_complete: true,
     })
+  }
+  if (path === '/api/link/create') {
+    window.createdLink = await new Request(input, args[0]).json()
+    return Response.json({ link: { ...window.createdLink, id: 'copy' } })
   }
   if (path === '/api/link/list') return Response.json({ links, list_complete: true })
   if (path === '/api/link/search') {
