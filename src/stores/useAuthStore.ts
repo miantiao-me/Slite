@@ -5,6 +5,7 @@ import type { AuthMethod, VerifyResponse } from '@/types'
 interface AuthState {
   authMethod: AuthMethod | null
   userEmail: string | null
+  displayName: string | null
   accessEnabled: boolean
   accessLogoutUrl: string | null
   isAdmin: boolean
@@ -17,6 +18,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
   authMethod: null,
   userEmail: null,
+  displayName: null,
   accessEnabled: false,
   accessLogoutUrl: null,
   isAdmin: false,
@@ -27,6 +29,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({
       authMethod: response.authMethod,
       userEmail: response.userEmail,
+      displayName: response.displayName ?? null,
       accessEnabled: response.accessEnabled,
       accessLogoutUrl: response.accessLogoutUrl ?? null,
       isAdmin: response.isAdmin,
@@ -39,6 +42,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({
       authMethod: null,
       userEmail: null,
+      displayName: null,
       accessEnabled: false,
       accessLogoutUrl: null,
       isAdmin: false,

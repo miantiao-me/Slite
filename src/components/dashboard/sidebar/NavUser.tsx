@@ -28,13 +28,13 @@ type ActiveUserDialog = 'pair' | 'logout' | null
 function UserIdentity({
   avatarUrl,
   avatarFallback,
-  name,
+  displayName,
   email,
   boldName = false,
 }: {
   avatarUrl: string
   avatarFallback: string
-  name: string
+  displayName: string | null
   email: string
   boldName?: boolean
 }) {
@@ -45,8 +45,10 @@ function UserIdentity({
         <AvatarFallback className="rounded-full">{avatarFallback}</AvatarFallback>
       </Avatar>
       <div className="grid min-w-0 flex-1 text-left text-sm/tight">
-        <span className={`truncate capitalize ${boldName ? 'font-semibold' : 'font-medium'}`}>
-          {name}
+        <span
+          className={`truncate ${displayName ? '' : 'capitalize'} ${boldName ? 'font-semibold' : 'font-medium'}`}
+        >
+          {displayName || email.split('@')[0]}
         </span>
         <span className="truncate text-xs text-muted-foreground">{email}</span>
       </div>
@@ -64,9 +66,9 @@ export function NavUser() {
   const [avatar, setAvatar] = useState<{ email: string; url: string }>({ email: '', url: '' })
   const canPairClient = authMethod === 'site-token' && Boolean(getAuthToken())
 
-  const name = userEmail?.split('@')[0] || ''
+  const displayName = useAuthStore((state) => state.displayName)
   const email = userEmail || ''
-  const avatarFallback = name.charAt(0).toUpperCase() || 'R'
+  const avatarFallback = email.charAt(0).toUpperCase() || 'R'
   const avatarUrl = userEmail && avatar.email === userEmail ? avatar.url : ''
 
   useEffect(() => {
@@ -100,13 +102,13 @@ export function NavUser() {
             render={
               <SidebarMenuButton
                 size="lg"
-                aria-label={name || t('logout.action')}
+                aria-label={displayName || email.split('@')[0] || t('logout.action')}
                 className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
               >
                 <UserIdentity
                   avatarUrl={avatarUrl}
                   avatarFallback={avatarFallback}
-                  name={name}
+                  displayName={displayName}
                   email={email}
                 />
                 <ChevronsUpDown aria-hidden="true" className="ml-auto size-4" />
@@ -125,7 +127,7 @@ export function NavUser() {
                   <UserIdentity
                     avatarUrl={avatarUrl}
                     avatarFallback={avatarFallback}
-                    name={name}
+                    displayName={displayName}
                     email={email}
                     boldName
                   />

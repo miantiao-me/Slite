@@ -94,6 +94,7 @@ describe('jWT auth configuration parsing', () => {
         authJwtAlgorithms: 'RS256, ES256',
         authJwtUserClaim: 'sub',
         authJwtEmailClaim: 'email',
+        authJwtNameClaim: ' preferred_username ',
         authJwtServiceClaim: 'common_name',
         authJwtLogoutUrl: '/outpost.goauthentik.io/sign_out',
       }),
@@ -106,6 +107,7 @@ describe('jWT auth configuration parsing', () => {
       algorithms: ['RS256', 'ES256'],
       userClaim: 'sub',
       emailClaim: 'email',
+      nameClaim: 'preferred_username',
       serviceClaim: 'common_name',
       logoutUrl: '/outpost.goauthentik.io/sign_out',
     })
@@ -233,6 +235,29 @@ describe('jWT token validation', () => {
       userEmail: 'bob@example.com',
     })
   })
+
+  it('only uses a display name when configured and preserves its casing', async () => {
+    const token = await createToken({ payload: { preferred_username: '  alexDev  ' } })
+    const identity = { kind: 'user', userID: 'user-123', userEmail: 'alice@example.com' }
+    await expect(verifyJwtAuthToken(token, baseVerifyConfig, localJwks)).resolves.toEqual(identity)
+    await expect(
+      verifyJwtAuthToken(
+        token,
+        { ...baseVerifyConfig, nameClaim: 'preferred_username' },
+        localJwks,
+      ),
+    ).resolves.toEqual({ ...identity, displayName: 'alexDev' })
+  })
+
+  it.each([undefined, null, '  ', 42, ['name'], { other: 'name' }])(
+    'ignores missing or invalid display names (%j) without rejecting the user',
+    async (value) => {
+      const token = await createToken({ payload: { custom: { nickname: value } } })
+      await expect(
+        verifyJwtAuthToken(token, { ...baseVerifyConfig, nameClaim: 'custom.nickname' }, localJwks),
+      ).resolves.toEqual({ kind: 'user', userID: 'user-123', userEmail: 'alice@example.com' })
+    },
+  )
 
   it('never promotes an email-less token to admin unless serviceClaim is explicitly configured and matched', async () => {
     const userWithoutEmailScope = await createToken({

@@ -6,6 +6,7 @@ export interface VerifyResponse {
   authMethod: AuthMethod
   userID: string
   userEmail: string
+  displayName?: string
   accessEnabled: boolean
   accessLogoutUrl?: string
   isAdmin: boolean
