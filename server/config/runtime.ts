@@ -6,7 +6,7 @@ import {
   DEFAULT_IMPORT_BATCH_LIMIT,
   DEFAULT_LIST_QUERY_LIMIT,
   DEFAULT_MAX_URL_LENGTH,
-  DEFAULT_SLUG_LENGTH,
+  resolveConfiguredSlugLength,
   type PublicRuntimeConfig,
 } from '#shared/config/app'
 import { parseReservedSlugs } from '#shared/utils/reserved-slugs'
@@ -133,7 +133,9 @@ export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
     importRequestLimit: readNumber(env, keysFor('IMPORT_REQUEST_LIMIT'), 100),
     caseSensitive: readBoolean(env, keysFor('CASE_SENSITIVE'), false),
     previewMode: readBoolean(env, keysFor('PREVIEW_MODE', true), false),
-    slugDefaultLength: readNumber(env, keysFor('SLUG_DEFAULT_LENGTH', true), DEFAULT_SLUG_LENGTH),
+    slugDefaultLength: resolveConfiguredSlugLength(
+      readRawEnv(env, keysFor('SLUG_DEFAULT_LENGTH', true)),
+    ),
     importBatchLimit: readNumber(
       env,
       keysFor('IMPORT_BATCH_LIMIT', true),
