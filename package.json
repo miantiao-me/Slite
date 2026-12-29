@@ -28,8 +28,8 @@
     "test:layout": "node tests/layout/check.mjs"
   },
   "dependencies": {
-    "@duckdb/node-api": "^1.5.5-r.4",
-    "undici": "7.28.0"
+    "@duckdb/node-api": "^2.0.1-r.2",
+    "undici": "7.30.5"
   },
   "devDependencies": {
     "@base-ui/react": "^1.10.0",
@@ -38,22 +38,22 @@
     "@number-flow/react": "^0.6.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-form": "^1.33.6",
-    "@tanstack/react-query": "^5.108.9",
-    "@tanstack/react-router": "^1.171.0",
-    "@tanstack/react-start": "^1.170.1",
-    "@tanstack/react-table": "^9.3.1",
+    "@tanstack/react-query": "^5.109.0",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-start": "^1.170.3",
+    "@tanstack/react-table": "^9.3.8",
     "@types/d3-array": "^3.2.2",
     "@types/d3-geo": "^3.1.1",
     "@types/d3-scale": "^4.0.9",
     "@types/d3-shape": "^3.2.0",
     "@types/geojson": "^7946.0.16",
-    "@types/node": "^25.0.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "^3.1.5",
-    "@vitejs/plugin-react": "^6.3.1",
-    "@xsai/generate-text": "^0.5.0",
-    "@xsai/shared": "^0.5.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@xsai/generate-text": "^0.5.1",
+    "@xsai/shared": "^0.5.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "d3-array": "^3.2.5",
@@ -66,25 +66,25 @@
     "drizzle-orm": "^1.0.0-rc.4",
     "embla-carousel-react": "^8.6.0",
     "es-toolkit": "^1.54.0",
-    "i18next": "^27.2.16",
+    "i18next": "^27.2.17",
     "input-otp": "^1.5.0",
     "intl-parse-accept-language": "^1.0.0",
     "jose": "^6.3.1",
     "kysely": "^0.29.10",
     "lint-staged": "^17.7.1",
-    "lru-cache": "^11.5.2",
-    "lucide-react": "^1.94.0",
-    "maxmind": "^5.0.7",
+    "lru-cache": "^11.6.8",
+    "lucide-react": "^1.96.0",
+    "maxmind": "^5.1.1",
     "motion": "^15.0.3",
     "nanoid": "^6.0.2",
-    "nitro": "^3.0.261211-rc",
+    "nitro": "^3.0.26122300",
     "ofetch": "^1.5.1",
     "oxlint-tsgolint": "^7.1.2000",
     "qr-code-styling": "^1.9.2",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.3",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.4",
+    "react-i18next": "^18.0.5",
     "shadcn": "^4.24.1",
     "simple-git-hooks": "^2.14.0",
     "sonner": "^2.0.8",
@@ -97,10 +97,10 @@
     "ufo": "^1.6.4",
     "unstorage": "^1.17.5",
     "virtua": "^0.56.1",
-    "vite-plus": "^1.11.1",
+    "vite-plus": "^1.12.0",
     "world-atlas": "^2.0.2",
     "zod": "^4.6.7",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm lint-staged"
@@ -114,5 +114,5 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@12.30.1"
+  "packageManager": "pnpm@12.31.0"
 }

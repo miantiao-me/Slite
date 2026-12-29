@@ -21,7 +21,7 @@ RUN DBIP_VERSION="${DBIP_VERSION}" node /download-dbip.mjs
 FROM base AS build
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH
-RUN apk add --no-cache npm binutils && npm install --global pnpm@12.30.1
+RUN apk add --no-cache npm binutils && npm install --global pnpm@12.31.0
 WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile

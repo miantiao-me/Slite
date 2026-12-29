@@ -2,7 +2,7 @@ packages:
   - docs
 
 overrides:
-  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest@*: 5.1.2
   # Slite stores links with node:sqlite through drizzle-orm/node-sqlite, so the
   # optional better-sqlite3 peer of db0 and drizzle-orm must not be installed.
@@ -19,9 +19,3 @@ allowBuilds:
   simple-git-hooks: true
   unrs-resolver: true
   workerd: false
-minimumReleaseAgeExclude:
-  - react-i18next@18.0.4
-  - fumadocs-mdx@16.1.6
-  - fumadocs-core@17.0.3
-  - fumadocs-ui@17.0.3
-  - i18next@27.2.16
