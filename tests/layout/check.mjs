@@ -98,6 +98,8 @@ try {
   }
   await browser('open', origin + '/dashboard/link')
   await browser('wait', '--url', '**/dashboard/links')
+  await browser('open', origin + '/dashboard/login')
+  await browser('wait', '--url', '**/dashboard/links')
 
   await browser('set', 'viewport', '375', '900')
   await browser('open', origin + '/dashboard/migrate?tab=access-export')
