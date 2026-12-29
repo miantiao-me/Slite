@@ -17,6 +17,11 @@ Self-hosted URL shortener with analytics running as a single Node.js 24+/Docker 
 - Application forms live in dedicated `*Form.tsx` components (`@tanstack/react-form` + Zod). Business dialogs live in dedicated `*Dialog.tsx` / `*Modal.tsx` components (`AlertDialog` for confirmations, `ResponsiveModal` for adaptive task flows); do not inline them in unrelated components.
 - Locale JSON files live in `i18n/locales/<locale>/*.json` (declared in `i18n/config.json`, loaded in `src/lib/i18n.ts` with single-brace `{var}` interpolation). Group keys by owning product domain—never add cross-cutting `ux`, `ui`, or `messages` namespaces. Keep all 12 locales aligned on modules, keys, and placeholders, and run `pnpm locales:check` after edits.
 
+## Test design
+
+- Test observable behavior at the lowest layer that can verify it. Keep distinct boundary cases and use representative values for equivalent inputs.
+- Keep shared behavior covered in both editions with matching test names and paths where practical. Reserve integration tests for cross-layer behavior and platform-specific guarantees.
+
 ## Commands & verification
 
 ```bash

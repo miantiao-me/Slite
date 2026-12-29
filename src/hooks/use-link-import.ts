@@ -10,7 +10,7 @@ import { toErrorMessage } from '#shared/utils/error'
 import { createExportFilename } from '#shared/utils/export-file'
 import { apiFetch } from '@/lib/api'
 import { saveAsJson } from '@/lib/file'
-import { resolveImportBatchSize, toPositiveInteger } from '@/lib/import-batch'
+import { resolveImportBatchSize } from '@/lib/import-batch'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 
 export type ImportMachineState =
@@ -52,11 +52,12 @@ function mergeBatchResult(result: ImportResult, batchResult: ImportResult, batch
 
 export function useLinkImport(options: UseLinkImportOptions = {}) {
   const { t } = useTranslation()
-  const importBatchLimit = useRuntimeConfigStore((state) => state.config.importBatchLimit)
-  const batchSize =
-    options.batchSize === undefined
-      ? resolveImportBatchSize(importBatchLimit)
-      : toPositiveInteger(options.batchSize)
+  const config = useRuntimeConfigStore((state) => state.config)
+  const batchSize = resolveImportBatchSize(
+    config.importBatchLimit,
+    config.importRequestLimit,
+    options.batchSize,
+  )
 
   const [state, setState] = useState<ImportMachineState>({ phase: 'idle' })
   const stateRef = useRef<ImportMachineState>(state)

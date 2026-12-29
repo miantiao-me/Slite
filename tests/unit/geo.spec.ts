@@ -130,23 +130,24 @@ describe('geo lookup', () => {
     expect(lookupGeo('8.8.8.8')).toBeUndefined()
   })
 
-  it.each([
-    '127.0.0.1',
-    '10.0.0.1',
-    '172.16.0.1',
-    '192.168.1.10',
-    '169.254.1.1',
-    '100.64.0.1',
-    '224.0.0.1',
-    '::1',
-    'fe80::1',
-    'fd00::1',
-    'not-an-ip',
-    '',
-    undefined,
-  ])('skips non-public or invalid address %s without reading the database', async (ip) => {
+  it('skips non-public or invalid addresses without reading the database', async () => {
     await initializeWithReader()
-    expect(lookupGeo(ip)).toBeUndefined()
+    for (const ip of [
+      '127.0.0.1',
+      '10.0.0.1',
+      '172.16.0.1',
+      '192.168.1.10',
+      '169.254.1.1',
+      '100.64.0.1',
+      '224.0.0.1',
+      '::1',
+      'fe80::1',
+      'fd00::1',
+      'not-an-ip',
+      '',
+      undefined,
+    ])
+      expect(lookupGeo(ip), String(ip)).toBeUndefined()
     expect(mocks.get).not.toHaveBeenCalled()
   })
 

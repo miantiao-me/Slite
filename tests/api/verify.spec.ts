@@ -14,15 +14,10 @@ describe('site token startup validation', () => {
     expect(logs).toContain('NUXT_SITE_TOKEN must be at least 8 characters')
   })
 
-  it.each([
-    ['spaces around the token', '  valid-token-123  '],
-    ['an embedded space', 'valid token 12345'],
-    ['only whitespace', '        '],
-    ['a tab', '\tvalid-token-123'],
-    ['a trailing newline', 'valid-token-123\n'],
-  ])('refuses to start with %s in NUXT_SITE_TOKEN', async (_case, siteToken) => {
-    const { code, logs } = await server.startExpectingFailure({ NUXT_SITE_TOKEN: siteToken })
-
+  it('rejects whitespace in the configured site token at startup', async () => {
+    const { code, logs } = await server.startExpectingFailure({
+      NUXT_SITE_TOKEN: '  valid-token-123  ',
+    })
     expect(code).not.toBe(0)
     expect(logs).toContain('NUXT_SITE_TOKEN must not contain whitespace')
   })

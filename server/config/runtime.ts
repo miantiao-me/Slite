@@ -126,6 +126,7 @@ export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
 
   const homeURL = readString(env, keysFor('HOME_URL', true), '')
   const publicConfig: PublicRuntimeConfig = {
+    importRequestLimit: readNumber(env, keysFor('IMPORT_REQUEST_LIMIT'), 100),
     caseSensitive: readBoolean(env, keysFor('CASE_SENSITIVE'), false),
     previewMode: readBoolean(env, keysFor('PREVIEW_MODE', true), false),
     slugDefaultLength: readNumber(env, keysFor('SLUG_DEFAULT_LENGTH', true), DEFAULT_SLUG_LENGTH),
@@ -173,7 +174,7 @@ export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
     aiPrompt: readString(env, keysFor('AI_PROMPT'), DEFAULT_AI_PROMPT),
     aiOgPrompt: readString(env, keysFor('AI_OG_PROMPT'), DEFAULT_AI_OG_PROMPT),
     caseSensitive: publicConfig.caseSensitive,
-    importRequestLimit: readNumber(env, keysFor('IMPORT_REQUEST_LIMIT'), 100),
+    importRequestLimit: publicConfig.importRequestLimit,
     listQueryLimit: readNumber(env, keysFor('LIST_QUERY_LIMIT'), DEFAULT_LIST_QUERY_LIMIT),
     disableBotAccessLog: readBoolean(env, keysFor('DISABLE_BOT_ACCESS_LOG'), false),
     disableAutoBackup: readBoolean(env, keysFor('DISABLE_AUTO_BACKUP'), false),

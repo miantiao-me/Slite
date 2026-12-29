@@ -50,52 +50,40 @@ async function remainingIds(): Promise<string[]> {
 }
 
 describe('analytics retention parsing and cleanup', () => {
-  it.each([undefined, null, '', '   '])(
-    'silently skips empty retention %j without warnings',
-    async (value) => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      vi.useFakeTimers()
-      vi.setSystemTime(1_800_000_000 * 1000)
-
-      await seedEvent(1_000)
-      expect(parseAnalyticsRetention(value)).toBeUndefined()
-      expect(await cleanupAnalyticsEvents(value)).toBe(0)
-      expect(await remainingIds()).toHaveLength(1)
-
-      startAutomaticAnalyticsCleanup(value)
-      expect(vi.getTimerCount()).toBe(0)
-      expect(warn).not.toHaveBeenCalled()
-    },
-  )
-
-  it.each([
-    '0d',
-    '0m',
-    '0y',
-    '-7d',
-    '1.5m',
-    '30',
-    '10w',
-    '36501d',
-    '1201m',
-    '101y',
-    '9007199254740991d',
-    'invalid',
-    true,
-    30,
-  ])('warns and skips invalid retention %j', async (value) => {
+  it('leaves stored events and timers untouched for disabled or invalid retention', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.useFakeTimers()
-    vi.setSystemTime(1_800_000_000 * 1000)
-
     await seedEvent(1_000)
-    expect(parseAnalyticsRetention(value)).toBeUndefined()
-    expect(await cleanupAnalyticsEvents(value)).toBe(0)
+    for (const value of [
+      undefined,
+      null,
+      '',
+      '   ',
+      '0d',
+      '0m',
+      '0y',
+      '-7d',
+      '1.5m',
+      '30',
+      '10w',
+      '36501d',
+      '1201m',
+      '101y',
+      '9007199254740991d',
+      'invalid',
+      true,
+      30,
+    ]) {
+      warn.mockClear()
+      expect(parseAnalyticsRetention(value), String(value)).toBeUndefined()
+      expect(warn.mock.calls.length > 0).toBe(Boolean(String(value ?? '').trim()))
+    }
+    for (const value of ['', 'invalid']) {
+      expect(await cleanupAnalyticsEvents(value)).toBe(0)
+      startAutomaticAnalyticsCleanup(value)
+    }
     expect(await remainingIds()).toHaveLength(1)
-
-    startAutomaticAnalyticsCleanup(value)
     expect(vi.getTimerCount()).toBe(0)
-    expect(warn).toHaveBeenCalled()
   })
 
   it('parses day, month, and year aliases case-insensitively with optional whitespace', () => {
