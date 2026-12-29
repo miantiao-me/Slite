@@ -4,6 +4,10 @@
       "github_repo": "Repositório GitHub",
       "description": "Um encurtador de ligações simples e autoalojado, com estatísticas."
     },
+    "downloads": {
+      "platforms": "Aplicações e extensões",
+      "android_testers": "Adira ao grupo de testes do Android antes de instalar a aplicação"
+    },
     "features": {
       "title": "Funcionalidades",
       "subtitle": "Funcionalidade simples e suficiente",

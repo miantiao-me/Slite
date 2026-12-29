@@ -4,6 +4,10 @@
       "github_repo": "GitHub-Repository",
       "description": "Ein einfacher, selbst gehosteter Link-Verkürzer mit Statistiken."
     },
+    "downloads": {
+      "platforms": "Apps und Erweiterungen",
+      "android_testers": "Vor der Installation der Android-App der Testgruppe beitreten"
+    },
     "features": {
       "title": "Funktionen",
       "subtitle": "Einfache und effektive Funktionalität.",

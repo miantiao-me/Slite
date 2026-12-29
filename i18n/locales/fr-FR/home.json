@@ -4,6 +4,10 @@
       "github_repo": "Dépôt GitHub",
       "description": "Un raccourcisseur de liens simple, auto-hébergé et doté de statistiques."
     },
+    "downloads": {
+      "platforms": "Applications et extensions",
+      "android_testers": "Rejoignez le groupe de test Android avant l’installation"
+    },
     "features": {
       "title": "Fonctionnalités",
       "subtitle": "Fonctionnalité simple et adéquate",

@@ -4,6 +4,10 @@
       "github_repo": "Kho GitHub",
       "description": "Công cụ rút gọn liên kết tự lưu trữ đơn giản, kèm phân tích."
     },
+    "downloads": {
+      "platforms": "Ứng dụng và tiện ích mở rộng",
+      "android_testers": "Tham gia nhóm thử nghiệm Android trước khi cài đặt"
+    },
     "features": {
       "title": "Tính năng",
       "subtitle": "Đơn giản và đủ dùng",
