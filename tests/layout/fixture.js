@@ -15,6 +15,24 @@ Object.assign(links[0], { password: '•••ret', expiration: 2_000_000_000 })
 localStorage.setItem('SliteSiteToken', 'test-layout')
 document.cookie = 'slite_i18n_redirected=zh-CN; path=/'
 
+function metricRows(type) {
+  if (type === 'referer')
+    return links.map(({ slug }) => ({ name: slug + '.example.invalid', count: 10 }))
+  if (type === 'deviceType')
+    return [
+      { name: '', count: 90 },
+      { name: 'mobile', count: 20 },
+      { name: 'tablet', count: 10 },
+    ]
+  if (type === 'os')
+    return [
+      { name: 'Linux', count: 75 },
+      { name: 'Android', count: 45 },
+    ]
+  if (type === 'language') return [{ name: 'en', count: 120 }]
+  return [{ name: 'US', count: 120 }]
+}
+
 const originalFetch = window.fetch.bind(window)
 window.fetch = async (input, ...args) => {
   const { pathname: path, searchParams } = new URL(input.url || input, location.href)
@@ -74,10 +92,13 @@ window.fetch = async (input, ...args) => {
         searchParams
           .get('types')
           .split(',')
-          .map((type) => [type, [{ name: 'US', count: 120 }]]),
+          .map((type) => [type, metricRows(type)]),
       ),
     })
   }
-  if (path === '/api/stats/metrics') return Response.json({ data: [{ name: 'US', count: 120 }] })
+  if (path === '/api/stats/metrics') {
+    await window.metricOptionsGate
+    return Response.json({ data: metricRows(searchParams.get('type')) })
+  }
   return Response.json([])
 }

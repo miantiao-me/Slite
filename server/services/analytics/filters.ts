@@ -6,6 +6,7 @@ import { createError } from 'nitro/h3'
 
 import { exclusionKeys } from '#shared/schemas/analytics'
 import type { FilterQuery } from '#shared/schemas/query'
+import { parseMetricValues } from '#shared/utils/metric-values'
 
 import { links } from '../../database/schema'
 import { getDatabase } from '../../database/sqlite'
@@ -14,18 +15,18 @@ import type { BlobsKey } from './access-log'
 import { blobsMap, logsMap } from './access-log'
 import { trafficTypes } from './traffic'
 
-function queryValues(value: string, omitEmpty = false): string[] {
-  if (
-    [...value].some((character) => {
-      const code = character.charCodeAt(0)
-      return code <= 0x1f || code === 0x7f
+function queryValues(value: string, field?: string): string[] {
+  const values =
+    field && field !== 'slug' && field !== 'domain' && Object.hasOwn(exclusionKeys, field)
+      ? parseMetricValues(value)
+      : value.split(',')
+  // oxlint-disable-next-line no-control-regex
+  if (values.some((item) => /[\u0000-\u001f\u007f]/u.test(item)))
+    throw createError({
+      status: 400,
+      statusText: 'Analytics filters must not contain control characters',
     })
-  ) {
-    throw new Error('Analytics filters must not contain control characters')
-  }
-
-  const values = value.split(',')
-  return omitEmpty ? values.filter(Boolean) : values
+  return values
 }
 
 function inFilter(column: string, values: string[]): RawBuilder<boolean> {
@@ -39,7 +40,7 @@ export function buildAnalyticsOwnerFilter(
   const scope = getOwnerScope(event)
   if (scope.admin) return
 
-  const requestedIds = new Set(id ? queryValues(id, true) : [])
+  const requestedIds = new Set(id ? queryValues(id).filter(Boolean) : [])
   const ownedLinks = getDatabase()
     .select({ id: links.id, slug: links.slug })
     .from(links)
@@ -70,12 +71,12 @@ export function buildAnalyticsFilter(query: FilterQuery): RawBuilder<boolean> | 
     const value = query[key]
     if (value === undefined) continue
     const column = sql.ref(logsMap[field as keyof typeof exclusionKeys]!)
-    const values = field.startsWith('utm_') ? [value] : queryValues(value)
+    const values = field.startsWith('utm_') ? [value] : queryValues(value, field)
     filters.push(sql<boolean>`${column} not in (${sql.join(values)})`)
   }
 
   if (query.id) {
-    const ids = queryValues(query.id, true)
+    const ids = queryValues(query.id).filter(Boolean)
     if (ids.length) filters.push(inFilter('index1', ids))
   }
 
@@ -86,7 +87,8 @@ export function buildAnalyticsFilter(query: FilterQuery): RawBuilder<boolean> | 
     // UTM labels can contain commas. Empty labels select untagged visits.
     if ((queryKey === 'utm_source' || queryKey === 'utm_campaign') && typeof value === 'string')
       filters.push(sql<boolean>`${sql.ref(blobKey)} = ${value}`)
-    else if (typeof value === 'string' && value) filters.push(inFilter(blobKey, queryValues(value)))
+    else if (typeof value === 'string' && value)
+      filters.push(inFilter(blobKey, queryValues(value, queryKey)))
   }
 
   if (query.startAt !== undefined) {

@@ -16,7 +16,8 @@ import {
   buildViewsQuery,
 } from '../../server/services/analytics/queries'
 import { compileAnalyticsQuery } from '../../server/services/analytics/sql'
-import type { FilterQuery, Query } from '../../shared/schemas/query'
+import { FilterQuerySchema, type FilterQuery, type Query } from '../../shared/schemas/query'
+import { serializeMetricValues } from '../../shared/utils/metric-values'
 
 beforeEach(() => {
   vi.stubEnv('SLITE_LIST_QUERY_LIMIT', '500')
@@ -246,5 +247,37 @@ it('combines traffic, multiple exclusions and exact campaign labels', () => {
   expect(result.sql).toContain('blob12 in')
   expect(result.parameters).toEqual(
     expect.arrayContaining([2, 'DE', 'GB', 'news,print', 'Chrome', 'Firefox', '']),
+  )
+})
+
+it('applies chart exclusions to exact device, location and link labels', () => {
+  const query = FilterQuerySchema.parse({
+    deviceType: serializeMetricValues('deviceType', ['']),
+    excludeDevice: serializeMetricValues('device', ['Example, XL', 'tablet']),
+    excludeCity: 'Berlin',
+    excludeLanguage: 'en',
+    excludeRegion: 'CA',
+    excludeTimezone: 'Europe/London',
+    excludeBrowserType: 'crawler',
+    excludeDomain: 'go.example.com',
+    excludeSlug: 'abc',
+  })
+  const result = compileAnalyticsQuery(buildCountersQuery(query, event))
+  expect(result.sql).toContain('blob15 in')
+  for (const column of [1, 7, 8, 9, 10, 13, 14, 17])
+    expect(result.sql).toContain('blob' + column + ' not in')
+  expect(result.parameters).toEqual(
+    expect.arrayContaining([
+      '',
+      'Example, XL',
+      'tablet',
+      'Berlin',
+      'en',
+      'CA',
+      'Europe/London',
+      'crawler',
+      'go.example.com',
+      'abc',
+    ]),
   )
 })
