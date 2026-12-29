@@ -104,7 +104,10 @@ SLITE_ADMIN_EMAILS=admin@example.com
 ```
 
 <Callout type="info" title="Authelia 接入提示">
-  Authelia 内置的轻量 `forward-auth` 端点默认仅注入明文 `Remote-User` / `Remote-Email` 请求头，不包含签名 JWT。若配合 Authelia 使用标准 JWT 验签，请启用 Authelia 的 **OpenID Connect 1.0 Provider**（JWKS 地址为 `https://auth.example.com/jwks.json`），并搭配 OAuth2-Proxy 或网关 OIDC 插件转发令牌。
+  Authelia 内置的轻量 `forward-auth` 端点默认仅注入明文 `Remote-User` / `Remote-Email`
+  请求头，不包含签名 JWT。若配合 Authelia 使用标准 JWT 验签，请启用 Authelia 的 **OpenID Connect 1.0
+  Provider**（JWKS 地址为 `https://auth.example.com/jwks.json`），并搭配 OAuth2-Proxy 或网关 OIDC
+  插件转发令牌。
 </Callout>
 
 ## 多账号隔离与管理员权限

@@ -6,12 +6,12 @@ Static Fumadocs + TanStack Start documentation site (`@slite/docs`) deployed to 
 
 ```bash
 pnpm dev:docs                                             # Fumadocs dev server on :4321
-pnpm --filter @slite/docs exec tsc --noEmit               # typecheck (excluded from root types:check)
+pnpm check:docs                                           # formatting, lint, and type checks
 pnpm build:docs                                           # static prerender -> docs/dist/client
 pnpm preview:docs                                         # preview static build
 ```
 
-- Root `pnpm types:check`, Oxlint/Oxfmt, and Vitest exclude `docs/`, and `@slite/docs` has no lint or test scripts. After edits, run `pnpm --filter @slite/docs exec tsc --noEmit` and `pnpm build:docs` to verify prerendering.
+- Root `pnpm types:check` includes `docs/` through the shared Vite+ configuration. After documentation edits, run `pnpm check:docs` and `pnpm build:docs` to verify the site and its prerendered pages.
 
 ## Constraints & gotchas
 

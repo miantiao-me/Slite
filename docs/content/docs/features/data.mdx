@@ -67,7 +67,8 @@ When migrating to a new server or moving links from an existing deployment:
 <Callout type="info" title="Back up analytics and uploaded images">
   Link exports do not include DuckDB visit analytics, process-local in-memory caches, or uploaded image binaries.
 
-  The in-memory link cache rebuilds automatically and requires no restoration. For a complete system-level backup of all links, analytics, and assets, perform a [stopped-instance `/data` backup](#stopped-instance-backup).
+The in-memory link cache rebuilds automatically and requires no restoration. For a complete system-level backup of all links, analytics, and assets, perform a [stopped-instance `/data` backup](#stopped-instance-backup).
+
 </Callout>
 
 ## Local backups
@@ -88,7 +89,8 @@ File naming conventions:
 - Manual snapshots: `backups/manual-links-<timestamp>.json`
 
 <Callout type="warn" title="Snapshots contain sensitive credentials">
-  Because snapshots contain protected password hashes and unlisted destination URLs, restrict read permissions on `/data/backups` and treat snapshot files as confidential.
+  Because snapshots contain protected password hashes and unlisted destination URLs, restrict read
+  permissions on `/data/backups` and treat snapshot files as confidential.
 </Callout>
 
 To restore links from a JSON snapshot, submit the records through the [Import API](#import-links-json).
@@ -101,7 +103,7 @@ To preserve everything — authoritative links, DuckDB analytics history, upload
    ```sh
    docker compose stop
    ```
-   *Do not copy database files while Slite is running; active writes can result in corrupted SQLite or DuckDB files.*
+   _Do not copy database files while Slite is running; active writes can result in corrupted SQLite or DuckDB files._
 2. **Archive the `/data` directory:**
    Copy or archive the entire mounted volume directory from the host:
    - `slite.sqlite` (authoritative link store)

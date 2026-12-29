@@ -101,9 +101,12 @@ claude mcp add --transport http slite https://your-domain/api/mcp --header "Auth
 在第三方客户端的配置界面中，填入你的 Slite 访问地址（如 `https://links.example.com`）以及你的 `SLITE_SITE_TOKEN` 即可直接使用。
 
 <Callout type="info" title="浏览器扩展与跨域（CORS）">
-  由于 `SLITE_API_CORS` 是构建期选项，官方 GHCR 发布版 Docker 镜像无法在运行时通过环境变量开启 CORS；若浏览器扩展需要在浏览器页面上下文中直接跨域调用 `/api/**`，请在前端反向代理（如 Caddy、Nginx）中配置允许的 CORS 响应头与 Origin。
+  由于 `SLITE_API_CORS` 是构建期选项，官方 GHCR 发布版 Docker 镜像无法在运行时通过环境变量开启
+  CORS；若浏览器扩展需要在浏览器页面上下文中直接跨域调用 `/api/**`，请在前端反向代理（如
+  Caddy、Nginx）中配置允许的 CORS 响应头与 Origin。
 </Callout>
 
 <Callout type="warn" title="保护你的站点令牌">
-  切勿将 `SLITE_SITE_TOKEN` 硬编码在公开代码仓库、前端网页或不可信的自动化脚本中。任何持有站点令牌的人都将拥有对你的短链接与全部数据的完全管理权限。
+  切勿将 `SLITE_SITE_TOKEN`
+  硬编码在公开代码仓库、前端网页或不可信的自动化脚本中。任何持有站点令牌的人都将拥有对你的短链接与全部数据的完全管理权限。
 </Callout>

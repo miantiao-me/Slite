@@ -27,7 +27,9 @@ Point multiple domains at the same Slite deployment in your reverse proxy, then 
 Set an expiration timestamp to deactivate a short link automatically after a specific date and time. Expired links stop redirecting. The import API deliberately permits expired records to preserve historical archives. To purge expired links automatically after a retention window, configure `SLITE_EXPIRED_LINK_RETENTION_DAYS`.
 
 <Callout type="warn" title="Preview mode">
-  `SLITE_PREVIEW_MODE=true` turns on a read-only demonstration mode: link edits and deletions are disabled, and new links expire automatically after 5 minutes. Use this setting only for ephemeral public testing.
+  `SLITE_PREVIEW_MODE=true` turns on a read-only demonstration mode: link edits and deletions are
+  disabled, and new links expire automatically after 5 minutes. Use this setting only for ephemeral
+  public testing.
 </Callout>
 
 ## Passwords and unsafe warnings
@@ -41,7 +43,8 @@ The `unsafe` setting controls the phishing and malware warning interstitial:
 - If the domain is flagged by the upstream resolver, Slite marks the link as unsafe.
 
 <Callout type="info" title="Safe browsing fails open">
-  If the DNS-over-HTTPS query times out or fails, Slite allows the link instead of blocking legitimate user traffic.
+  If the DNS-over-HTTPS query times out or fails, Slite allows the link instead of blocking
+  legitimate user traffic.
 </Callout>
 
 Visitors confirm navigation to unsafe links by submitting a form (`POST` with `confirm=true`). For links that are both password-protected and marked unsafe, API requests must include both `x-link-password` and `x-link-confirm: true`.
@@ -65,7 +68,11 @@ When social media crawlers request a link with preview metadata configured, Slit
 If you want to prevent social apps from unfurling preview cards or images when a short link is shared, set `SLITE_DISABLE_OG=true` globally or override **Social Preview (OpenGraph)** per link (`disableOg: true` / `false` in the API). When disabled, social preview bots receive a minimal `noindex` page without OpenGraph metadata or the destination URL, while regular browsers redirect normally.
 
 <Callout type="warn" title="Cloaking is not a privacy boundary">
-  Cloaking embeds the destination website in a full-viewport iframe while the browser address bar displays the short link. Browsers and network inspectors still make direct connections to the target host. Websites that forbid embedding (using `X-Frame-Options` or `Content-Security-Policy`), as well as most authentication and payment flows, will refuse to load in cloaked mode.
+  Cloaking embeds the destination website in a full-viewport iframe while the browser address bar
+  displays the short link. Browsers and network inspectors still make direct connections to the
+  target host. Websites that forbid embedding (using `X-Frame-Options` or
+  `Content-Security-Policy`), as well as most authentication and payment flows, will refuse to load
+  in cloaked mode.
 </Callout>
 
 ## Reverse proxy mode

@@ -18,7 +18,8 @@ Every short-link access event captures the following dimensions:
 <Callout type="warn" title="Privacy and data retention">
   Because Slite records full IP addresses, treat `/data/analytics.duckdb` as containing personal data.
 
-  By default, events remain in `/data/analytics.duckdb` indefinitely. Set `SLITE_ANALYTICS_RETENTION` (for example `30d`, `6m`, or `1y`) to automatically prune older access events on startup and every 24 hours; see [Access log retention](/configuration#access-log-retention). Operators should establish and communicate retention and notice policies appropriate for their regulatory environment.
+By default, events remain in `/data/analytics.duckdb` indefinitely. Set `SLITE_ANALYTICS_RETENTION` (for example `30d`, `6m`, or `1y`) to automatically prune older access events on startup and every 24 hours; see [Access log retention](/configuration#access-log-retention). Operators should establish and communicate retention and notice policies appropriate for their regulatory environment.
+
 </Callout>
 
 To exclude automated crawlers and bots from visit counts and [click webhooks](/configuration/webhooks), set `SLITE_DISABLE_BOT_ACCESS_LOG=true`.
@@ -65,7 +66,8 @@ The realtime dashboard renders an interactive 3D/2D globe (`GlobeChart`) with li
 <Callout type="info" title="Not a WebSocket stream">
   The realtime view does not maintain a WebSocket or SSE connection. Instead, the dashboard polls DuckDB approximately every 10 seconds for newly logged events, queuing and replaying them across client animations at roughly one event per second.
 
-  Pausing the view or switching browser tabs pauses polling, queue replay, and globe animations.
+Pausing the view or switching browser tabs pauses polling, queue replay, and globe animations.
+
 </Callout>
 
 ## Exporting metrics

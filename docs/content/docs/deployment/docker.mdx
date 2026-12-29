@@ -54,7 +54,9 @@ sudo chown -R 5483:5483 /srv/slite
 ```
 
 <Callout type="warn" title="Keep bind mounts outside the build context">
-  Ensure custom host data directories stay outside your Git checkout or are explicitly excluded in `.dockerignore`. Otherwise, local SQLite files, uploads, and backups may get copied into Docker build contexts.
+  Ensure custom host data directories stay outside your Git checkout or are explicitly excluded in
+  `.dockerignore`. Otherwise, local SQLite files, uploads, and backups may get copied into Docker
+  build contexts.
 </Callout>
 
 ## 3. Site token and security

@@ -30,7 +30,8 @@ docker compose up -d --build
 ```
 
 <Callout type="error" title="切勿删除数据卷">
-  升级过程中绝对不要运行 `docker compose down -v`。`-v` 参数会永久销毁具名数据卷，导致权威 SQLite 数据库与所有 DuckDB 访问分析历史丢失。
+  升级过程中绝对不要运行 `docker compose down -v`。`-v` 参数会永久销毁具名数据卷，导致权威 SQLite
+  数据库与所有 DuckDB 访问分析历史丢失。
 </Callout>
 
 同一时间仅允许一个进程打开数据目录。严禁新旧容器同时挂载该目录运行。

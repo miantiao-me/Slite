@@ -101,9 +101,13 @@ Replace `https://your-domain` with your deployed instance address, and replace `
 When configuring third-party extensions, input your Slite deployment URL (e.g. `https://links.example.com`) and your `SLITE_SITE_TOKEN` in the settings dialog.
 
 <Callout type="info" title="Browser extensions and CORS">
-  Because `SLITE_API_CORS` is a build-time option that cannot be toggled at runtime in official GHCR Docker images, configure your reverse proxy (such as Caddy or Nginx) to allow the necessary CORS headers and origins if an extension makes cross-origin requests directly to `/api/**`.
+  Because `SLITE_API_CORS` is a build-time option that cannot be toggled at runtime in official GHCR
+  Docker images, configure your reverse proxy (such as Caddy or Nginx) to allow the necessary CORS
+  headers and origins if an extension makes cross-origin requests directly to `/api/**`.
 </Callout>
 
 <Callout type="warn" title="Protect your site token">
-  Never hardcode `SLITE_SITE_TOKEN` into public GitHub repositories, client-side web pages, or untrusted scripts. Anyone possessing the site token has full administrative authority over your links and data.
+  Never hardcode `SLITE_SITE_TOKEN` into public GitHub repositories, client-side web pages, or
+  untrusted scripts. Anyone possessing the site token has full administrative authority over your
+  links and data.
 </Callout>

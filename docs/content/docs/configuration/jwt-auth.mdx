@@ -104,7 +104,10 @@ SLITE_ADMIN_EMAILS=admin@example.com
 ```
 
 <Callout type="info" title="Authelia note">
-  Authelia's lightweight `forward-auth` endpoint emits plain-text `Remote-User` / `Remote-Email` headers rather than a signed JWT. To use cryptographic JWT verification with Authelia, enable Authelia's **OpenID Connect 1.0 Provider** (`https://auth.example.com/jwks.json`) behind OAuth2-Proxy or an OIDC proxy plugin.
+  Authelia's lightweight `forward-auth` endpoint emits plain-text `Remote-User` / `Remote-Email`
+  headers rather than a signed JWT. To use cryptographic JWT verification with Authelia, enable
+  Authelia's **OpenID Connect 1.0 Provider** (`https://auth.example.com/jwks.json`) behind
+  OAuth2-Proxy or an OIDC proxy plugin.
 </Callout>
 
 ## Multi-user isolation and admins

@@ -2,8 +2,7 @@ import { source } from '@/lib/source'
 
 export const DOCS_SITE_URL = 'https://docs.slite.cool'
 export const GITHUB_REPO_URL = 'https://github.com/miantiao-me/Slite'
-export const DEFAULT_DESCRIPTION =
-  'A Simple, Self-Hosted Link Shortener with Analytics.'
+export const DEFAULT_DESCRIPTION = 'A Simple, Self-Hosted Link Shortener with Analytics.'
 
 export type DocsLocale = 'en' | 'zh-CN'
 

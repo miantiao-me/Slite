@@ -54,7 +54,8 @@ sudo chown -R 5483:5483 /srv/slite
 ```
 
 <Callout type="warn" title="避免将挂载目录放入构建上下文">
-  自定义宿主机数据目录应置于 Git 代码仓库目录之外，或在 `.dockerignore` 中明确排除。否则，本地 SQLite 数据库、上传图片和备份文件可能会被打包进 Docker 构建上下文中。
+  自定义宿主机数据目录应置于 Git 代码仓库目录之外，或在 `.dockerignore` 中明确排除。否则，本地
+  SQLite 数据库、上传图片和备份文件可能会被打包进 Docker 构建上下文中。
 </Callout>
 
 ## 3. 站点令牌与安全规范

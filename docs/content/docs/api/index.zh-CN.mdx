@@ -13,7 +13,7 @@ Slite 提供经过认证保护的 REST API，用于处理仪表盘管理、短�
 - `https://your-domain/_docs/swagger` — 经典的 Swagger UI 界面
 - `https://your-domain/_docs/openapi.json` — 机器可读的 OpenAPI JSON 规范定义
 
-公开演示实例参考：[https://slite.cool/_docs/scalar](https://slite.cool/_docs/scalar)。
+公开演示实例参考：[https://slite.cool/\_docs/scalar](https://slite.cool/_docs/scalar)。
 
 ## 身份认证
 
@@ -44,11 +44,11 @@ Authorization: Bearer YOUR_SITE_TOKEN
 
 各接口的完整请求参数与响应格式，请直接访问实例运行时的 `/_docs/scalar` 查看。
 
-| 分组       | 路由列表                                                                                                              | 说明                                                                          |
-| ---------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 短链接     | `/api/link/create`, `edit`, `upsert`, `delete`, `query`, `search`, `list`, `count`, `check`, `tags`, `owner`, `owners`| 核心短链接增删改查、健康检测、标签与归属管理                                  |
-| 导入与导出 | `/api/link/import`, `/api/link/export`                                                                                | 分页批量短链接导出与导入（详见[导入与导出](/zh-CN/features/data)）   |
-| 可选 AI    | `/api/link/ai`, `/api/link/og-ai`                                                                                     | AI 建议短链码与社交分享预览（详见[可选 AI 支持](/zh-CN/features/ai)）         |
-| 访问分析   | `/api/stats/**`, `/api/logs/**`                                                                                       | 统计报表、维度汇总、热力图与访问事件日志（详见[访问分析](/zh-CN/features/analytics)） |
-| 实用工具   | `/api/config`, `/api/verify`, `/api/location`, `/api/upload/image`, `/api/backup`                                     | 公共配置、鉴权校验、地理位置查询、图片上传与短链接备份快照                    |
-| MCP        | `/api/mcp`                                                                                                            | MCP 服务端 — [第三方集成](/zh-CN/integrations)                                |
+| 分组       | 路由列表                                                                                                               | 说明                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 短链接     | `/api/link/create`, `edit`, `upsert`, `delete`, `query`, `search`, `list`, `count`, `check`, `tags`, `owner`, `owners` | 核心短链接增删改查、健康检测、标签与归属管理                                          |
+| 导入与导出 | `/api/link/import`, `/api/link/export`                                                                                 | 分页批量短链接导出与导入（详见[导入与导出](/zh-CN/features/data)）                    |
+| 可选 AI    | `/api/link/ai`, `/api/link/og-ai`                                                                                      | AI 建议短链码与社交分享预览（详见[可选 AI 支持](/zh-CN/features/ai)）                 |
+| 访问分析   | `/api/stats/**`, `/api/logs/**`                                                                                        | 统计报表、维度汇总、热力图与访问事件日志（详见[访问分析](/zh-CN/features/analytics)） |
+| 实用工具   | `/api/config`, `/api/verify`, `/api/location`, `/api/upload/image`, `/api/backup`                                      | 公共配置、鉴权校验、地理位置查询、图片上传与短链接备份快照                            |
+| MCP        | `/api/mcp`                                                                                                             | MCP 服务端 — [第三方集成](/zh-CN/integrations)                                        |

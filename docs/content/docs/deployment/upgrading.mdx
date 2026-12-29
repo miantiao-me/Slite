@@ -30,7 +30,8 @@ docker compose up -d --build
 ```
 
 <Callout type="error" title="Never delete volumes">
-  Never run `docker compose down -v` during an upgrade. The `-v` flag deletes named Docker volumes, including your authoritative SQLite database and DuckDB analytics history.
+  Never run `docker compose down -v` during an upgrade. The `-v` flag deletes named Docker volumes,
+  including your authoritative SQLite database and DuckDB analytics history.
 </Callout>
 
 Only one process may open the data directory at any time. Do not run old and new containers against the same directory simultaneously.

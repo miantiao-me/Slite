@@ -10,7 +10,7 @@ Self-hosted URL shortener with analytics running as a single Node.js 24+/Docker 
 
 - Write all documentation and code comments in English.
 - Use Node.js >=24 and pnpm 12 (`package.json` is authoritative). Root tooling is unified via Vite+ (`vp`: Vite 8, Rolldown, Oxlint with `oxlint-tsgolint`, Oxfmt, Vitest 5). Do not add ESLint, Prettier, or standalone Vitest to the root package.
-- Workspace scope: root is the Node.js/Docker app; `docs/` (`@slite/docs`, see `docs/AGENTS.md`) is a pnpm workspace package excluded from root `tsconfig.json`, Oxlint/Oxfmt, and Vitest—verify it separately.
+- Workspace scope: root is the Node.js/Docker app; `docs/` (`@slite/docs`, see `docs/AGENTS.md`) is a pnpm workspace package with its own `tsconfig.json`. Root `vp check` covers both packages. Vitest excludes `docs/`.
 - Do not hand-edit `src/components/ui/**` (shadcn Base UI), `src/components/charts/**`, or `src/components/shimmering-text.tsx` (vendored Bklit UI primitives); all are excluded from Oxlint and Oxfmt.
 - Read `DESIGN.md` before UI work (`src/styles/globals.css`, `src/components/ui/**`, and `src/components/charts/**` are authoritative). Do not invent undocumented tokens or override primitive chrome (radius, border, shadow, background, typography, padding, height, interaction states) in feature classes; build app-owned wrappers outside `src/components/ui/**` for recurring exceptions. Use `DropdownMenu` for action lists, `Popover` for anchored content, and `SidebarMenu`/`SidebarMenuItem`/`SidebarMenuButton` for sidebar nav. Run `npx @google/design.md lint DESIGN.md` after changing tokens or `DESIGN.md`.
 - All imports in `src/`, `server/`, and `shared/` are explicit (zero framework auto-imports). Use `lucide-react` for Lucide icons and `@icons-pack/react-simple-icons` for brand icons.
@@ -24,7 +24,7 @@ pnpm install                              # runs build:map and simple-git-hooks
 pnpm dev                                  # Vite+ dev server on :5483 (data in ./data)
 pnpm build                                # production build (8 GB heap) -> .output/ (copies drizzle/)
 pnpm preview                              # run built server: node .output/server/index.mjs
-pnpm types:check                          # root fmt + lint (type-aware, deny warnings) + typecheck (`vp -C . check`)
+pnpm types:check                          # workspace fmt + lint (type-aware, deny warnings) + typecheck (`vp -C . check`)
 pnpm lint:fix                             # auto-fix root Oxlint issues
 pnpm fmt                                  # format root files with Oxfmt
 pnpm locales:check                        # verify all 12 locale packs stay aligned
@@ -32,6 +32,7 @@ pnpm test --run                           # full root Vitest suite (non-watch)
 pnpm test --run tests/api/link.spec.ts    # single test file
 pnpm test --run -t 'creates new link'     # tests matching a name
 pnpm test:layout                          # browser layout and dashboard workflows
+pnpm check:docs                           # docs-only formatting, lint, and type checks
 pnpm build:docs                           # static Fumadocs export to docs/dist/client
 pnpm db:generate                          # Drizzle schema: server/database/schema.ts -> drizzle/
 pnpm geoip                                # download DB-IP City Lite into ./data

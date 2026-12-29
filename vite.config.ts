@@ -11,6 +11,25 @@ import { defineConfig } from 'vite-plus'
 
 const apiCorsEnabled = process.env.SLITE_API_CORS === 'true' || process.env.NUXT_API_CORS === 'true'
 
+const SHARED_IGNORE_PATTERNS = [
+  'docs/dist/**',
+  'docs/.tanstack/**',
+  'docs/.cloudflare/**',
+  'docs/.source/**',
+  'docs/public/**',
+  'docs/src/routeTree.gen.ts',
+  'drizzle/**',
+  'data/**',
+  'src/components/ui/**',
+  'src/components/charts/**',
+  'src/components/shimmering-text.tsx',
+  'src/routeTree.gen.ts',
+  '.output/**',
+  '.nitro/**',
+  '.tanstack/**',
+  'public/**',
+]
+
 export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
@@ -132,19 +151,7 @@ export default defineConfig({
     viteReact(),
   ],
   lint: {
-    ignorePatterns: [
-      'docs/**',
-      'drizzle/**',
-      'data/**',
-      'src/components/ui/**',
-      'src/components/charts/**',
-      'src/components/shimmering-text.tsx',
-      'src/routeTree.gen.ts',
-      '.output/**',
-      '.nitro/**',
-      '.tanstack/**',
-      'public/**',
-    ],
+    ignorePatterns: SHARED_IGNORE_PATTERNS,
     plugins: ['react', 'promise', 'import', 'jsx-a11y', 'vitest'],
     categories: {
       correctness: 'error',
@@ -163,24 +170,22 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: [
-      'docs/**',
-      'drizzle/**',
-      'data/**',
-      'src/components/ui/**',
-      'src/components/charts/**',
-      'src/components/shimmering-text.tsx',
-      'src/routeTree.gen.ts',
-      '.output/**',
-      '.nitro/**',
-      '.tanstack/**',
-      'public/**',
-    ],
+    ignorePatterns: SHARED_IGNORE_PATTERNS,
     singleQuote: true,
     semi: false,
     sortImports: true,
     sortTailwindcss: {
       stylesheet: './src/styles/globals.css',
     },
+    overrides: [
+      {
+        files: ['docs/**'],
+        options: {
+          sortTailwindcss: {
+            stylesheet: './docs/src/styles/app.css',
+          },
+        },
+      },
+    ],
   },
 })
