@@ -857,3 +857,23 @@ describe('multi-domain link persistence and filtering', { concurrent: false }, (
     expect(second.list_complete).toBe(true)
   })
 })
+
+it('blocks configured slugs on writes and skips only reserved import entries', async () => {
+  await server.restart({ SLITE_RESERVED_SLUGS: ' Admin , admin, Login ' })
+  try {
+    const config = await (await fetch('/api/config')).json()
+    expect(config).toMatchObject({ reservedSlugs: ['dashboard', 'admin', 'login'] })
+    const blocked = { slug: 'AdMiN', url: 'https://example.com' }
+    for (const path of ['create', 'upsert'])
+      expect((await postJson('/api/link/' + path, blocked)).status).toBe(400)
+    const allowed = createLinkPayload()
+    const imported = await postJson('/api/link/import', { links: [blocked, allowed] })
+    expect(await imported.json()).toMatchObject({
+      success: 1,
+      skipped: 1,
+      skippedItems: [{ index: 0, reason: 'Reserved slug' }],
+    })
+  } finally {
+    await server.restart()
+  }
+})

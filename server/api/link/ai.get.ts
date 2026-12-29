@@ -5,9 +5,9 @@ import { z } from 'zod'
 
 import { APP_CONFIG } from '#shared/config/app'
 
-import { normalizeSlug } from '../../services/link-store'
 import type { AiMessage } from '../../utils/ai'
 import { generateAiText, parseAiResponse, requireAiConfig } from '../../utils/ai'
+import { suggestSlug } from '../../utils/link-processing'
 
 defineRouteMeta({
   openAPI: {
@@ -42,7 +42,7 @@ function fallbackSlug(event: H3Event, url: string): string {
       .slice(0, 50)
       .replace(/^-+|-+$/g, '') || 'link'
 
-  return normalizeSlug(event, sanitizedSlug)
+  return suggestSlug(event, sanitizedSlug)
 }
 
 export default defineHandler(async (event) => {
@@ -90,6 +90,6 @@ export default defineHandler(async (event) => {
   }
 
   return {
-    slug: normalizeSlug(event, slug),
+    slug: suggestSlug(event, slug),
   }
 })

@@ -63,6 +63,7 @@ Served to the dashboard at runtime via the unauthenticated `GET /api/config` end
 | --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SLITE_PREVIEW_MODE`        | `false` | Read-only demo mode: link edits and deletions are disabled, and new links expire automatically after 5 minutes.                                      |
 | `SLITE_SLUG_DEFAULT_LENGTH` | `6`     | Character length of auto-generated random short codes.                                                                                               |
+| `SLITE_RESERVED_SLUGS`      | —       | Reserve exact slugs such as `admin,login` (comma-separated, case-insensitive). Existing links remain accessible and editable.                        |
 | `SLITE_IMPORT_BATCH_LIMIT`  | `50`    | Dashboard import batch chunk size; each batch request sends at most half this number (default `25` records). Export page size is fixed at `50`.      |
 | `SLITE_MAX_URL_LENGTH`      | `16384` | Maximum target URL length in characters (`256`–`24000`).                                                                                             |
 | `SLITE_HOME_URL`            | Empty   | Non-empty URL redirects `/`; empty shows the built-in Slite homepage.                                                                                |

@@ -9,6 +9,7 @@ import {
   DEFAULT_SLUG_LENGTH,
   type PublicRuntimeConfig,
 } from '#shared/config/app'
+import { parseReservedSlugs } from '#shared/utils/reserved-slugs'
 
 export interface ServerRuntimeConfig {
   siteToken: string
@@ -126,6 +127,9 @@ export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
 
   const homeURL = readString(env, keysFor('HOME_URL', true), '')
   const publicConfig: PublicRuntimeConfig = {
+    get reservedSlugs() {
+      return parseReservedSlugs(readString(env, keysFor('RESERVED_SLUGS')))
+    },
     importRequestLimit: readNumber(env, keysFor('IMPORT_REQUEST_LIMIT'), 100),
     caseSensitive: readBoolean(env, keysFor('CASE_SENSITIVE'), false),
     previewMode: readBoolean(env, keysFor('PREVIEW_MODE', true), false),
