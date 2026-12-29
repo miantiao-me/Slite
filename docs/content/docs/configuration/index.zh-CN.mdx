@@ -87,7 +87,7 @@ description: Slite 支持的全部环境变量——核心配置、JWT 网关认
 | `SLITE_CASE_SENSITIVE`              | `false` | 设为 `true` 时自定义短链码区分大小写（`Docs` ≠ `docs`）。自动生成的短链码始终为小写。                                          |
 | `SLITE_IMPORT_REQUEST_LIMIT`        | `100`   | `POST /api/link/import` 单次请求允许提交的最大链接数量。                                                                       |
 | `SLITE_LIST_QUERY_LIMIT`            | `500`   | 仪表盘列表查询返回的最大记录条数。                                                                                             |
-| `SLITE_DISABLE_BOT_ACCESS_LOG`      | `false` | 设为 `true` 时从 DuckDB 访问分析统计与 Webhook 投递中剔除检测到的爬虫与机器人流量。                                            |
+| `SLITE_DISABLE_BOT_ACCESS_LOG`      | `false` | 设为 `true` 时不记录机器人和链接预览，也不发送对应的点击 Webhook。                                                             |
 | `SLITE_DISABLE_AUTO_BACKUP`         | `false` | 设为 `true` 停用自动链接备份（默认在服务启动后每 24 小时执行一次）。系统自动保留最近 30 份备份；手动创建的备份不会被自动清理。 |
 | `SLITE_DISABLE_OG`                  | `false` | 设为 `true` 时全局禁用社交媒体 OpenGraph 预览卡片（仍可按单条链接单独覆盖）。                                                  |
 | `SLITE_EXPIRED_LINK_RETENTION_DAYS` | 空      | 过期链接的保留天数（`0` 表示在下次每日清理时删除）；留空则停用自动清理。                                                       |

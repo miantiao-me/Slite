@@ -23,6 +23,7 @@ import { runAnalytics } from '../../database/analytics'
 import { requestClientIp } from '../../utils/client-ip'
 import { requestDomain } from '../../utils/origin'
 import { lookupGeo } from '../geo'
+import { classifyTraffic, trafficTypes, type TrafficType } from './traffic'
 
 function toBlobNumber(blob: string) {
   return +blob.replace(/\D/g, '')
@@ -61,13 +62,14 @@ export type DoublesMap = typeof doublesMap
 export type DoublesKey = keyof DoublesMap
 
 export type LogsKey = BlobsMap[BlobsKey] | DoublesMap[DoublesKey]
-export type LogsMap = {
+export type LogsMap = { trafficCode?: number } & {
   [key in BlobsMap[BlobsKey]]: string | undefined
 } & {
   [key in DoublesMap[DoublesKey]]?: number | undefined
 }
 
 export interface WebhookClickContext {
+  trafficType?: TrafficType
   country: string
   region: string
   city: string
@@ -135,15 +137,14 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
     ['spider', 'bot'].includes(uaInfo?.browser?.name?.toLowerCase() || '')
 
   const { disableBotAccessLog } = getRuntimeConfig(event)
-  if (isBot && disableBotAccessLog) {
-    console.log('bot access log disabled:', userAgent)
-    return
-  }
+  const trafficType = classifyTraffic(event.req, userAgent, isBot)
+  if (trafficType !== 'regular' && disableBotAccessLog) return
 
   const location = lookupGeo(ip)
   const params = event.url.search ? event.url.searchParams : undefined
 
   const logs = {
+    trafficCode: trafficTypes.indexOf(trafficType),
     url: link.url,
     slug: link.slug,
     ua: userAgent,
@@ -169,6 +170,7 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   return {
     logs,
     click: {
+      trafficType,
       country: location?.country ?? '',
       region: location?.region ?? '',
       city: location?.city ?? '',
@@ -183,7 +185,7 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
 export async function writeAccessLog(event: H3Event, accessLogs: LogsMap): Promise<void> {
   const link = (event.context.link || {}) as { id?: string }
   // Name the columns so the legacy blob16 column keeps its default value.
-  const columns = [...Object.keys(blobsMap), ...Object.keys(doublesMap)]
+  const columns = [...Object.keys(blobsMap), ...Object.keys(doublesMap), 'double3']
   await runAnalytics(
     `INSERT INTO access_events (event_id, index1, timestamp, ${columns.join(', ')}) VALUES (?, ?, to_timestamp(?), ${columns.map(() => '?').join(', ')})`,
     [
@@ -193,6 +195,7 @@ export async function writeAccessLog(event: H3Event, accessLogs: LogsMap): Promi
       ...logs2blobs(accessLogs),
       accessLogs.latitude ?? null,
       accessLogs.longitude ?? null,
+      accessLogs.trafficCode ?? 0,
     ],
   )
 }

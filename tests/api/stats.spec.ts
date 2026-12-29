@@ -8,6 +8,42 @@ const slugs: string[] = []
 afterAll(async () => deleteStoredLinks(slugs))
 
 describe('/api/stats/counters', () => {
+  it('rejects unsupported traffic types instead of returning all visits', async () => {
+    expect((await fetchWithAuth('/api/stats/counters?trafficType=unknown')).status).toBe(400)
+  })
+
+  it('filters recorded previews and keeps unfiltered API counts compatible', async () => {
+    const slug = 'traffic-' + crypto.randomUUID()
+    slugs.push(slug)
+    expect(
+      (await postJson('/api/link/create', { slug, url: 'https://example.com/traffic' })).status,
+    ).toBe(201)
+    for (const purpose of ['navigate', 'prefetch']) {
+      expect(
+        (
+          await fetch('/' + slug, {
+            headers: {
+              'user-agent': 'Mozilla/5.0',
+              purpose,
+              referer: 'https://' + purpose + '.example/',
+            },
+          })
+        ).status,
+      ).toBe(301)
+    }
+    async function visits(filter = '') {
+      const response = await fetchWithAuth('/api/stats/counters?slug=' + slug + filter)
+      expect(response.status).toBe(200)
+      const { data } = (await response.json()) as { data: { visits: number }[] }
+      return data[0]?.visits ?? 0
+    }
+    await expect.poll(() => visits()).toBe(2)
+    expect(await visits('&trafficType=regular')).toBe(1)
+    expect(await visits('&trafficType=preview&excludeReferer=navigate.example')).toBe(1)
+    expect(await visits('&trafficType=preview&excludeReferer=prefetch.example')).toBe(0)
+    expect(await visits('&trafficType=bot')).toBe(0)
+  })
+
   it('returns counters data with valid auth', async () => {
     const response = await fetchWithAuth('/api/stats/counters?slug=0')
 

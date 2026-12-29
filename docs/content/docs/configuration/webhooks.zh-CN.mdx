@@ -5,7 +5,7 @@ description: 开启点击事件 Webhook，验证其 HMAC 签名、投递机制�
 
 可选功能。用户点击短链接时，Slite 可以向你的 URL 发送一个轻量 JSON 事件。在[配置参考](/zh-CN/configuration)中配置 `SLITE_WEBHOOK_URL`（以及可选的 `SLITE_WEBHOOK_SECRET`）。
 
-由 `SLITE_DISABLE_BOT_ACCESS_LOG=true` 排除的爬虫点击同样不会触发 Webhook。
+点击事件的 `data.click.trafficType` 为 `regular`、`bot` 或 `preview`。设置 `SLITE_DISABLE_BOT_ACCESS_LOG=true` 后，机器人和链接预览不会触发 Webhook。
 
 ## 签名验证（可选但推荐）
 

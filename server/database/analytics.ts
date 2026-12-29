@@ -60,6 +60,7 @@ async function openAnalytics(dataDir: string): Promise<void> {
     await client.run(`ALTER TABLE access_events ADD COLUMN IF NOT EXISTS blob17 VARCHAR DEFAULT ''`)
     await client.run(`ALTER TABLE access_events ADD COLUMN IF NOT EXISTS blob18 VARCHAR DEFAULT ''`)
     await client.run(`ALTER TABLE access_events ADD COLUMN IF NOT EXISTS blob19 VARCHAR DEFAULT ''`)
+    await client.run('ALTER TABLE access_events ADD COLUMN IF NOT EXISTS double3 DOUBLE DEFAULT 0')
     instance = database
     connection = client
   } catch (error) {

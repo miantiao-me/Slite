@@ -4,6 +4,7 @@ import { sql } from 'kysely'
 import type { H3Event } from 'nitro/h3'
 import { createError } from 'nitro/h3'
 
+import { exclusionKeys } from '#shared/schemas/analytics'
 import type { FilterQuery } from '#shared/schemas/query'
 
 import { links } from '../../database/schema'
@@ -11,6 +12,7 @@ import { getDatabase } from '../../database/sqlite'
 import { getOwnerScope } from '../../utils/ownership'
 import type { BlobsKey } from './access-log'
 import { blobsMap, logsMap } from './access-log'
+import { trafficTypes } from './traffic'
 
 function queryValues(value: string, omitEmpty = false): string[] {
   if (
@@ -62,6 +64,16 @@ export function buildAnalyticsOwnerFilter(
 
 export function buildAnalyticsFilter(query: FilterQuery): RawBuilder<boolean> | undefined {
   const filters: RawBuilder<boolean>[] = []
+  if (query.trafficType && query.trafficType !== 'all')
+    filters.push(sql<boolean>`double3 = ${trafficTypes.indexOf(query.trafficType)}`)
+  for (const [field, key] of Object.entries(exclusionKeys)) {
+    const value = query[key]
+    if (value === undefined) continue
+    const column = sql.ref(logsMap[field as keyof typeof exclusionKeys]!)
+    const values = field.startsWith('utm_') ? [value] : queryValues(value)
+    filters.push(sql<boolean>`${column} not in (${sql.join(values)})`)
+  }
+
   if (query.id) {
     const ids = queryValues(query.id, true)
     if (ids.length) filters.push(inFilter('index1', ids))

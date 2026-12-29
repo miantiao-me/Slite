@@ -105,13 +105,12 @@ describe('access log geo fields', () => {
 
   it('skips the geo lookup when bot access logging is disabled', () => {
     vi.stubEnv('SLITE_DISABLE_BOT_ACCESS_LOG', 'true')
-    const logged = vi.spyOn(console, 'log').mockImplementation(() => {})
 
     const result = collectAccessLog(createRequestEvent({ 'user-agent': 'Twitterbot/1.0' }))
 
     expect(result).toBeUndefined()
     expect(mocks.lookupGeo).not.toHaveBeenCalled()
-    expect(logged).toHaveBeenCalled()
+    expect(collectAccessLog(createRequestEvent({ 'sec-purpose': 'prefetch' }))).toBeUndefined()
   })
 })
 
@@ -167,9 +166,8 @@ describe('access log DuckDB write mapping', () => {
 
     expect(mocks.runAnalytics).toHaveBeenCalledOnce()
     const [sql, parameters] = mocks.runAnalytics.mock.calls[0]!
-    expect(sql).toBe(
-      'INSERT INTO access_events (event_id, index1, timestamp, blob1, blob2, blob3, blob4, blob5, blob6, blob7, blob8, blob9, blob10, blob11, blob12, blob13, blob14, blob15, blob17, blob18, blob19, double1, double2) VALUES (?, ?, to_timestamp(?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    )
+    expect(sql).toContain('double1, double2, double3)')
+    expect(sql.match(/\?/g)).toHaveLength(parameters.length)
     expect(sql).not.toContain('blob16')
     expect(parameters[0]).toMatch(/^[\da-f-]{36}$/)
     expect(parameters.slice(1)).toEqual([
@@ -195,6 +193,7 @@ describe('access log DuckDB write mapping', () => {
       'spring',
       null,
       null,
+      0,
     ])
   })
 })

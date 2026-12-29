@@ -169,6 +169,9 @@ export function buildEventsQuery(query: Query, event: H3Event) {
         .map(([column, name]) => sql.ref(column).as(name)),
       sql.ref('double1').as('latitude'),
       sql.ref('double2').as('longitude'),
+      sql<string>`CASE double3 WHEN 1 THEN 'bot' WHEN 2 THEN 'preview' ELSE 'regular' END`.as(
+        'trafficType',
+      ),
       sql<string>`CAST(event_id AS VARCHAR)`.as('id'),
       sql<number>`CAST(floor(epoch(timestamp)) AS BIGINT)`.as('timestamp'),
     ])

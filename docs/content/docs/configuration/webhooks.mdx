@@ -5,7 +5,7 @@ description: Enable click webhooks and verify their HMAC signatures, delivery be
 
 Optional. When someone clicks a short link, Slite can `POST` a small JSON event to your URL. Configure `SLITE_WEBHOOK_URL` (and optional `SLITE_WEBHOOK_SECRET`) in [Configuration](/configuration#optional-runtime-configuration).
 
-Bot clicks excluded by `SLITE_DISABLE_BOT_ACCESS_LOG=true` are also excluded here.
+Click events include `data.click.trafficType` with a value of `regular`, `bot` or `preview`. Set `SLITE_DISABLE_BOT_ACCESS_LOG=true` to suppress webhooks for bots and link previews.
 
 ## Signing (optional but recommended)
 

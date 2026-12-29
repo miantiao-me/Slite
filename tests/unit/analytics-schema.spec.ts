@@ -55,11 +55,17 @@ describe('analytics DuckDB schema migration', () => {
     )
 
     const rows = await queryAnalytics(
-      `SELECT blob1 AS slug, blob17 AS domain, blob18 AS utm_source, blob19 AS utm_campaign FROM access_events ORDER BY timestamp ASC`,
+      `SELECT blob1 AS slug, blob17 AS domain, blob18 AS utm_source, blob19 AS utm_campaign, double3 AS traffic FROM access_events ORDER BY timestamp ASC`,
     )
     expect(rows).toEqual([
-      { slug: 'legacy-slug', domain: '', utm_source: '', utm_campaign: '' },
-      { slug: 'new-slug', domain: 'go.example.com', utm_source: 'wechat', utm_campaign: 'spring' },
+      { traffic: 0, slug: 'legacy-slug', domain: '', utm_source: '', utm_campaign: '' },
+      {
+        traffic: 0,
+        slug: 'new-slug',
+        domain: 'go.example.com',
+        utm_source: 'wechat',
+        utm_campaign: 'spring',
+      },
     ])
   })
 })
